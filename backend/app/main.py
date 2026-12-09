@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core.auth import verify_firebase_id_token
 from app.core.config import Settings
 from app.core.di import build_container
 from app.domain.errors import (
@@ -32,6 +33,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await container.close()
 
     app = FastAPI(title="SafeStep API", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.firebase_token_verifier = verify_firebase_id_token
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

@@ -1,3 +1,5 @@
+import { firebaseAuth } from '@/shared/auth/firebase'
+
 const BASE = '/api'
 
 export class ApiError extends Error {
@@ -13,9 +15,15 @@ export const apiUrl = (path: string) => BASE + path
 
 export async function http<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const hasBody = init.body !== undefined
+  const user = firebaseAuth?.currentUser
+  if (!user) throw new ApiError(401, 'Authentication required')
+  const token = await user.getIdToken()
   const res = await fetch(apiUrl(path), {
     method: init.method ?? (hasBody ? 'POST' : 'GET'),
-    headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+    },
     body: hasBody ? JSON.stringify(init.body) : undefined,
   })
   if (!res.ok) {

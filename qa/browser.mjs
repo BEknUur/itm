@@ -38,6 +38,26 @@ export async function openBrowser() {
   })
 }
 
+export async function firebaseIdToken() {
+  const { QA_FIREBASE_API_KEY, QA_FIREBASE_EMAIL, QA_FIREBASE_PASSWORD } = process.env
+  if (!QA_FIREBASE_API_KEY || !QA_FIREBASE_EMAIL || !QA_FIREBASE_PASSWORD) {
+    throw new Error('Set QA_FIREBASE_API_KEY, QA_FIREBASE_EMAIL and QA_FIREBASE_PASSWORD for authenticated QA.')
+  }
+
+  const response = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(QA_FIREBASE_API_KEY)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: QA_FIREBASE_EMAIL, password: QA_FIREBASE_PASSWORD, returnSecureToken: true }),
+    },
+  )
+  if (!response.ok) throw new Error(`Firebase QA sign-in failed with HTTP ${response.status}.`)
+  const result = await response.json()
+  if (typeof result.idToken !== 'string') throw new Error('Firebase QA sign-in response did not contain an ID token.')
+  return result.idToken
+}
+
 export async function saveResults(name, data) {
   await writeFile(`${evidence}/${name}.json`, `${JSON.stringify(data, null, 2)}\n`)
   console.log(JSON.stringify(data, null, 2))

@@ -4,6 +4,7 @@ import { ContactCentrePage } from '@/pages/contact-centre'
 import { MobileBankingPage } from '@/pages/mobile-banking'
 import { AnalyticsPage } from '@/pages/analytics'
 import { useI18n } from '@/shared/i18n'
+import { AuthScreen, useAuth } from '@/shared/auth'
 import {
   browserStorage,
   nextTheme,
@@ -20,6 +21,8 @@ const icons = { client: 'transfer', operator: 'headset', analytics: 'chart', dem
 
 export function App() {
   const { t } = useI18n()
+  const { user, loading, sessionError, signOut } = useAuth()
+  const [signOutError, setSignOutError] = useState('')
   const [view, setView] = useState<View>('client')
   const [theme, setTheme] = useState<Theme>(() => readSavedTheme(browserStorage()))
 
@@ -31,6 +34,11 @@ export function App() {
   const toggleTheme = () => {
     setTheme(nextTheme)
   }
+
+  if (loading) {
+    return <main className="auth-page"><p role="status">{t('auth.loading')}</p></main>
+  }
+  if (!user) return <AuthScreen />
 
   return (
     <div className="site-shell" data-theme={theme}>
@@ -69,6 +77,24 @@ export function App() {
         </a>
 
         <div className="header-actions">
+          <span className="auth-user">{user.email}</span>
+          <button
+            type="button"
+            className="auth-signout"
+            onClick={async () => {
+              setSignOutError('')
+              try {
+                await signOut()
+              } catch (reason) {
+                setSignOutError(reason instanceof Error ? reason.message : String(reason))
+              }
+            }}
+          >
+            {t('auth.signOut')}
+          </button>
+          {(sessionError || signOutError) && (
+            <span className="auth-error" role="alert">{signOutError || sessionError}</span>
+          )}
           <button
             type="button"
             className="theme-toggle-btn"

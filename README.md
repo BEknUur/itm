@@ -2,7 +2,7 @@
 
 Деплой Railway + Vercel: [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
-**Публичное демо:** https://safestep-itm.vercel.app
+**Публичное демо:** https://safestep-itm.vercel.app (для новой Firebase-защиты нужен redeploy; см. [`DEPLOYMENT.md`](DEPLOYMENT.md))
 
 **API / Swagger:** https://itm-production.up.railway.app/docs
 
@@ -29,6 +29,13 @@ make clean   # остановить и удалить базу
 - Порты меняются через `WEB_PORT`, `API_PORT`, `DB_PORT` (по умолчанию 3000, 8001, 5433), см. `.env.example`
 - Пороги риска банка (threshold, hold_minutes и т.д.) настраиваются в `backend/.env.example`. Скопируй его в `backend/.env`, Docker подхватит файл автоматически.
 
+Для Firebase Authentication скопируй `frontend/.env.example` в `frontend/.env.local`,
+заполни настройки Firebase Web App и включи Email/Password и Google в Firebase Console.
+Для backend укажи `SAFESTEP_FIREBASE_PROJECT_ID` в `backend/.env`; локально можно
+использовать Application Default Credentials через `GOOGLE_APPLICATION_CREDENTIALS`.
+Без настроек Firebase приложение не откроет демо и явно покажет, какие frontend-переменные
+нужно добавить.
+
 Для разработки без Docker: `make dev-db`, потом `make dev-api` и `make dev-web` → http://localhost:5173
 
 Если стандартные порты заняты, не останавливайте чужие сервисы:
@@ -43,8 +50,10 @@ DB_PORT=55433 API_PORT=18001 WEB_PORT=13000 docker compose up --build -d
 
 Материалы команды находятся в `SIS 10-11/`: 11 Word-документов и `SIS10-11.pptx`.
 Это учебный MVP: профили и переводы демонстрационные, реальные деньги не перемещаются.
-NAFC — локальный outbox, а не живое подключение. Выбор раздела/имени оператора не является авторизацией;
-совпадение `device_id` не доказывает владение физическим устройством.
+NAFC — локальный outbox, а не живое подключение. В исходном коде Firebase Authentication защищает доступ к приложению и API, но роли
+клиента и оператора пока не разделены: любой вошедший пользователь может открыть
+операторский раздел. Имя оператора в форме — демонстрационное, а совпадение
+`device_id` не доказывает владение физическим устройством.
 
 - **ISS-06:** непустая причина решения оператора обязательна в UI и API; автоматической подстановки нет.
 - **ISS-04:** ошибка загрузки предупреждения отображается с повторным запросом.

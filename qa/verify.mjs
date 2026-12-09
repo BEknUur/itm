@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import { evidence, demoURL, openBrowser, saveResults } from './browser.mjs'
+import { evidence, demoURL, firebaseIdToken, openBrowser, saveResults } from './browser.mjs'
 
 const app = demoURL(process.env.APP_URL ?? 'http://localhost:13000')
 const api = demoURL(process.env.API_URL ?? 'http://localhost:18001')
+const token = await firebaseIdToken()
 const browser = await openBrowser()
 const cases = []
 const errors = []
@@ -24,7 +25,7 @@ async function check(name, run) {
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, colorScheme: 'light' })
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(app)
+  await signIn(page)
   const nav = name => page.getByRole('button', { name, exact: true })
   await check('Customer workspace hides technical demo controls', async () => {
     await page.getByRole('button', { name: 'Подтвердить перевод', exact: true }).waitFor()
@@ -101,13 +102,13 @@ try {
     await reason.fill('   ')
     await page.getByRole('button', { name: 'Отпустить платёж', exact: true }).click()
     await page.getByText('Укажите непустую причину решения и имя оператора.', { exact: true }).waitFor()
-    const unchanged = await (await page.request.get(`${api}/api/payments/${paymentId}`)).json()
+    const unchanged = await (await page.request.get(`${api}/api/payments/${paymentId}`, { headers: { Authorization: `Bearer ${token}` } })).json()
     assert.equal(unchanged.status, 'HELD')
     await reason.fill(`QA explicit reason ${stamp}`)
     const response = page.waitForResponse(r => r.url().includes(`/holds/${paymentId}/release`) && r.request().method() === 'POST')
     await page.getByRole('button', { name: 'Отпустить платёж', exact: true }).click()
     assert.equal((await response).status(), 200)
-    const events = await (await page.request.get(`${api}/api/audit/${paymentId}`)).json()
+    const events = await (await page.request.get(`${api}/api/audit/${paymentId}`, { headers: { Authorization: `Bearer ${token}` } })).json()
     assert.equal(events.at(-1).details.reason, `QA explicit reason ${stamp}`)
     await page.screenshot({ path: `${evidence}/after-operator.png`, fullPage: true })
   })
@@ -126,7 +127,10 @@ try {
   })
   await check('Operator cancellation and combined prefix/status filtering work in UI', async () => {
     const cancelledPayee = `KZ77 QA cancel ${stamp}`
-    const created = await page.request.post(`${api}/api/payments/confirm`, { data: { customer_id: 'aigerim', payee: cancelledPayee, amount: 900000, device_id: 'iphone-aigerim', failed_otp: 0 } })
+    const created = await page.request.post(`${api}/api/payments/confirm`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { customer_id: 'aigerim', payee: cancelledPayee, amount: 900000, device_id: 'iphone-aigerim', failed_otp: 0 },
+    })
     assert.equal((await created.json()).status, 'HELD')
     await search.fill(cancelledPayee)
     await status.selectOption('HELD')
@@ -200,7 +204,7 @@ try {
   await check('Stale saved payment is cleared after authoritative server 404', async () => {
     const stale = await browser.newPage()
     await stale.addInitScript(() => sessionStorage.setItem('safestep.payment.client', 'qa-payment-no-longer-exists'))
-    await stale.goto(app)
+    await signIn(stale)
     await stale.getByText('Сохранённый перевод больше не найден. Возможно, учебная база была сброшена. Можно создать новый.', { exact: true }).waitFor()
     await stale.getByRole('button', { name: 'Подтвердить перевод', exact: true }).waitFor()
     await stale.close()
@@ -214,4 +218,12 @@ try {
 } finally {
   await saveResults('after-browser-results', result)
   await browser.close()
+}
+
+async function signIn(page) {
+  await page.goto(app)
+  await page.getByLabel('Электронная почта', { exact: true }).fill(process.env.QA_FIREBASE_EMAIL ?? '')
+  await page.getByLabel('Пароль', { exact: true }).fill(process.env.QA_FIREBASE_PASSWORD ?? '')
+  await page.getByRole('button', { name: 'Войти', exact: true }).click()
+  await page.getByRole('button', { name: 'Подтвердить перевод', exact: true }).waitFor()
 }

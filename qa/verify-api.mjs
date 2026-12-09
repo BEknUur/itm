@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { demoURL, saveResults } from './browser.mjs'
+import { demoURL, firebaseIdToken, saveResults } from './browser.mjs'
 import { mkdir } from 'node:fs/promises'
 import { evidence } from './browser.mjs'
 
@@ -7,10 +7,13 @@ const api = demoURL(process.env.API_URL ?? 'http://localhost:18001')
 await mkdir(evidence, { recursive: true })
 const cases = []
 const result = { phase: 'updated-api', timestamp: new Date().toISOString(), base_url: api, cases }
+const token = await firebaseIdToken()
 
 async function request(path, body) {
   const response = await fetch(`${api}/api${path}`, body === undefined ? {} : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
   })
   const text = await response.text()
   return { status: response.status, data: response.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text }

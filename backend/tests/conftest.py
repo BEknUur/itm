@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from firebase_admin import auth
 from app.core.config import Settings
 from app.infrastructure.db.models import Base
 from app.main import create_app
@@ -25,5 +26,13 @@ async def _reset_db() -> None:
 @pytest.fixture
 def client():
     asyncio.run(_reset_db())
-    with TestClient(create_app(Settings(database_url=TEST_DB))) as c:
+    app = create_app(Settings(database_url=TEST_DB, firebase_project_id="test-project"))
+
+    def test_token_verifier(token: str, _: Settings):
+        if token != "test-token":
+            raise auth.InvalidIdTokenError("Invalid test token")
+        return {"uid": "test-user"}
+
+    app.state.firebase_token_verifier = test_token_verifier
+    with TestClient(app, headers={"Authorization": "Bearer test-token"}) as c:
         yield c

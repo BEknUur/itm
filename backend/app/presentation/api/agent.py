@@ -3,9 +3,10 @@
 from typing import Annotated
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 
+from app.core.auth import require_authenticated_user
 from app.application.use_cases.audit import ExportAuditCsv, GetAuditTrail, ListIncidents
 from app.application.use_cases.analytics import GetOperationsAnalytics
 from app.application.use_cases.fast_release import CancelHold, ListHolds, ListPayments, ReleaseHold
@@ -18,7 +19,11 @@ from app.presentation.api.schemas import (
     PaymentOut,
 )
 
-router = APIRouter(route_class=DishkaRoute, tags=["contact centre"])
+router = APIRouter(
+    route_class=DishkaRoute,
+    tags=["contact centre"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 
 
 @router.get("/agent/analytics", response_model=OperationsAnalyticsOut)

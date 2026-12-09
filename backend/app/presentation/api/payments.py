@@ -3,8 +3,9 @@
 from typing import Literal
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.core.auth import require_authenticated_user
 from app.application.use_cases.payments import (
     ConfirmPayment,
     ConfirmPaymentCommand,
@@ -21,7 +22,11 @@ from app.presentation.api.schemas import (
     WarningOut,
 )
 
-router = APIRouter(route_class=DishkaRoute, tags=["mobile banking"])
+router = APIRouter(
+    route_class=DishkaRoute,
+    tags=["mobile banking"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 
 
 @router.get("/customers", response_model=list[CustomerOut])

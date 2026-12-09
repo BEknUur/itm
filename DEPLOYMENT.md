@@ -37,10 +37,35 @@ deployment. The app root `/` is not the API health endpoint; use `/api/health`.
 
 The instructions below remain a reproducible setup guide.
 
-This deployment is a public **educational demo with simulated data**, not a bank.
-The project owner explicitly chose to deploy without adding authentication.
-Anyone with the API address can inspect/change demo payments; do not upload real
-banking, identity or customer data. No live bank or NAFC connection is configured.
+This is a **pre-authentication deployment snapshot** for a public educational demo
+with simulated data, not a bank. The source now requires Firebase Authentication
+for the web app and API; that protection is not active on the existing hosted
+deployment until the Firebase settings below are configured and the updated code
+is redeployed. Do not upload real banking, identity or customer data. No live bank
+or NAFC connection is configured.
+
+## 0. Firebase Authentication
+
+1. Create a Firebase project and register a Web App. Enable **Email/Password** and
+   **Google** under Authentication → Sign-in method. Add the deployed frontend
+   domain to Authentication → Settings → Authorized domains.
+2. Set the Web App's `apiKey`, `authDomain`, `projectId`, and `appId` as
+   `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`,
+   `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID` in the Vercel project's
+   Production/Preview environments. These values are public client configuration,
+   not server credentials. Rebuild and redeploy after setting them.
+3. Set `SAFESTEP_FIREBASE_PROJECT_ID` to the same project ID in Railway. Provide
+   backend credentials using Railway's secret variables:
+   `SAFESTEP_FIREBASE_SERVICE_ACCOUNT_JSON` (the service-account JSON), or use
+   Application Default Credentials where available. Never put the service-account
+   key in the frontend or commit it to Git.
+4. For local Docker Compose, copy the Firebase Web App values into root `.env`
+   and set the backend project ID and credential in `backend/.env`. For Vite
+   development, copy `frontend/.env.example` to `frontend/.env.local`.
+
+All demo pages and API operations require a signed-in Firebase user. This change
+adds authentication, not separate customer/operator roles; any authenticated user
+can access the demo's operator endpoints. The health endpoint remains public.
 
 ## 1. Railway
 
@@ -117,12 +142,18 @@ frontend origins. CORS is not authentication.
 
 After both public URLs exist, verify this **own authorized demo only**:
 
-```sh
-cd qa
+```powershell
+Set-Location qa
 npm ci
 npx playwright install firefox
-ALLOW_REMOTE_DEMO=1 API_URL=https://YOUR-BACKEND.up.railway.app npm run test:api
-ALLOW_REMOTE_DEMO=1 APP_URL=https://YOUR-SITE.vercel.app API_URL=https://YOUR-BACKEND.up.railway.app npm test
+$env:QA_FIREBASE_API_KEY = "YOUR_PUBLIC_WEB_API_KEY"
+$env:QA_FIREBASE_EMAIL = "YOUR_QA_USER_EMAIL"
+$env:QA_FIREBASE_PASSWORD = "YOUR_QA_USER_PASSWORD"
+$env:ALLOW_REMOTE_DEMO = "1"
+$env:API_URL = "https://YOUR-BACKEND.up.railway.app"
+npm run test:api
+$env:APP_URL = "https://YOUR-SITE.vercel.app"
+npm test
 ```
 
 These tests create simulated records; they never clear the database. The browser

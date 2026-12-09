@@ -1,4 +1,4 @@
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://safestep:safestep@localhost:5433/safestep"
     test_database_url: str = "postgresql+asyncpg://safestep:safestep@localhost:5433/safestep_test"
     cors_origins: list[str] = ["http://localhost:5173"]
+    firebase_project_id: str | None = None
+    firebase_service_account_json: SecretStr | None = None
 
     risk_threshold: int = Field(50, ge=1, le=100)
     hold_minutes: int = Field(30, ge=30, le=120)
