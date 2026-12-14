@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.core.auth import verify_firebase_id_token
+from app.core.auth import revoke_firebase_refresh_tokens, verify_firebase_id_token
 from app.core.config import Settings
 from app.core.di import build_container
 from app.domain.errors import (
@@ -17,7 +17,7 @@ from app.domain.errors import (
     UntrustedDevice,
 )
 from app.infrastructure.db.seed import init_db
-from app.presentation.api import agent, payments
+from app.presentation.api import account, agent, payments
 
 _STATUS = {NotFound: 404, InvalidPaymentState: 409, UntrustedDevice: 403, StepUpLocked: 423}
 
@@ -35,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="SafeStep API", lifespan=lifespan)
     app.state.settings = settings
     app.state.firebase_token_verifier = verify_firebase_id_token
+    app.state.firebase_token_revoker = revoke_firebase_refresh_tokens
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(payments.router, prefix="/api")
     app.include_router(agent.router, prefix="/api")
+    app.include_router(account.router, prefix="/api")
     setup_dishka(container, app)
     return app
 

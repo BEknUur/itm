@@ -42,6 +42,10 @@ def verify_firebase_id_token(token: str, settings: Settings) -> dict[str, Any]:
     return auth.verify_id_token(token, app=_firebase_app(settings), check_revoked=True)
 
 
+def revoke_firebase_refresh_tokens(uid: str, settings: Settings) -> None:
+    auth.revoke_refresh_tokens(uid, app=_firebase_app(settings))
+
+
 def require_authenticated_user(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],

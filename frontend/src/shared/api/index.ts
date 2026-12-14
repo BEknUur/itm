@@ -1,1 +1,1 @@
-export { ApiError, apiUrl, http } from './http'
+export { ApiError, apiUrl, http, revokeSessions } from './http'

@@ -1,5 +1,6 @@
 export const workspaceRu = {
   'nav.client': 'Клиенту',
+  'nav.profile': 'Профиль',
   'nav.operator': 'Оператору',
   'nav.analytics': 'Аналитика',
   'nav.demo': 'Демо-сценарии',
@@ -89,6 +90,7 @@ export const workspaceRu = {
 
 export const workspaceKk: Record<keyof typeof workspaceRu, string> = {
   'nav.client': 'Клиентке',
+  'nav.profile': 'Профиль',
   'nav.operator': 'Операторға',
   'nav.analytics': 'Аналитика',
   'nav.demo': 'Демо-сценарийлер',

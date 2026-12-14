@@ -1,7 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { LocaleSwitcher } from '@/features/switch-locale'
 import { ContactCentrePage } from '@/pages/contact-centre'
-import { MobileBankingPage } from '@/pages/mobile-banking'
+import {
+  addPaymentToHistory,
+  ClientDashboard,
+  ClientProfile,
+  MobileBankingPage,
+  readClientHistory,
+  saveClientHistory,
+} from '@/pages/mobile-banking'
+import type { Payment } from '@/entities/payment'
 import { AnalyticsPage } from '@/pages/analytics'
 import { useI18n } from '@/shared/i18n'
 import { AuthScreen, useAuth } from '@/shared/auth'
@@ -17,8 +25,14 @@ import {
 } from '@/shared/lib/theme'
 import { Icon } from '@/shared/ui'
 
-type View = 'client' | 'operator' | 'analytics' | 'demo'
-const icons = { client: 'transfer', operator: 'headset', analytics: 'chart', demo: 'grid' } as const
+type View = 'client' | 'profile' | 'operator' | 'analytics' | 'demo'
+const icons = {
+  client: 'transfer',
+  profile: 'user',
+  operator: 'headset',
+  analytics: 'chart',
+  demo: 'grid',
+} as const
 
 export function App() {
   const { t } = useI18n()
@@ -29,10 +43,25 @@ export function App() {
     view: View
   } | null>(null)
   const [theme, setTheme] = useState<Theme>(() => readSavedTheme(browserStorage()))
+  const [clientPayment, setClientPayment] = useState<Payment | null>(null)
+  const [clientHistory, setClientHistory] = useState<Payment[]>(readClientHistory)
   const view = viewSelection?.role === role
     ? viewSelection.view
     : role === 'operator' ? 'operator' : 'client'
   const setView = (nextView: View) => setViewSelection({ role, view: nextView })
+  const handleClientPaymentChange = useCallback((payment: Payment | null) => {
+    setClientPayment(payment)
+    if (!payment) return
+    setClientHistory((current) => {
+      const next = addPaymentToHistory(current, payment)
+      saveClientHistory(next)
+      return next
+    })
+  }, [])
+  const clearClientHistory = useCallback(() => {
+    setClientHistory([])
+    saveClientHistory([])
+  }, [])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -49,8 +78,8 @@ export function App() {
   if (!user) return <AuthScreen />
 
   const navViews = role === 'operator'
-    ? (['client', 'operator', 'analytics', 'demo'] as const)
-    : (['client'] as const)
+    ? (['client', 'operator', 'analytics', 'demo', 'profile'] as const)
+    : (['client', 'profile'] as const)
 
   return (
     <div className="site-shell" data-theme={theme}>
@@ -209,7 +238,10 @@ export function App() {
                     <span>Customer Device Sandbox</span>
                   </span>
                 </div>
-                <MobileBankingPage key="client" />
+                <MobileBankingPage
+                  key="client"
+                  onPaymentChange={handleClientPaymentChange}
+                />
               </div>
 
               <aside className="stack client-aside">
@@ -252,6 +284,12 @@ export function App() {
               </aside>
             </div>
 
+            <ClientDashboard
+              payment={clientPayment}
+              history={clientHistory}
+              onClearHistory={clearClientHistory}
+            />
+
             {/* Educational Tips Grid */}
             <section className="tips-grid">
               {([2, 3] as const).map((number) => (
@@ -268,6 +306,8 @@ export function App() {
             </section>
           </>
         )}
+
+        {view === 'profile' && <ClientProfile />}
 
         {view === 'operator' && (
           <div className="view-container">

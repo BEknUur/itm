@@ -29,6 +29,9 @@ def auth_client():
         return {"uid": "test-user"}
 
     app.state.firebase_token_verifier = test_token_verifier
+    revoked_users = []
+    app.state.firebase_token_revoker = lambda uid, _: revoked_users.append(uid)
+    app.state.revoked_users = revoked_users
     with TestClient(app, headers={"Authorization": "Bearer test-token"}) as client:
         yield client
 
@@ -79,6 +82,14 @@ def test_operator_api_rejects_customer_role(auth_client):
     )
 
     assert response.status_code == 403
+
+
+def test_account_revokes_refresh_tokens(auth_client):
+    response = auth_client.post("/api/account/revoke-sessions")
+
+    assert response.status_code == 200
+    assert response.json() == {"revoked": True}
+    assert auth_client.app.state.revoked_users == ["test-user"]
 
 
 def test_api_rejects_missing_bearer_token(auth_client):

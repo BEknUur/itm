@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { fetchCustomers } from '@/entities/customer'
 import { fetchPayment, ScoreMeter, SignalChips, type Payment, type PaymentStatus } from '@/entities/payment'
 import { TransferForm } from '@/features/confirm-payment'
@@ -17,7 +17,12 @@ function savedId(key: string) {
   }
 }
 
-export function MobileBankingPage({ demo = false }: { demo?: boolean }) {
+type Props = {
+  demo?: boolean
+  onPaymentChange?: (payment: Payment | null) => void
+}
+
+export function MobileBankingPage({ demo = false, onPaymentChange }: Props) {
   const { t } = useI18n()
   const storageKey = `safestep.payment.${demo ? 'demo' : 'client'}`
   const { data: customers, error: customerError, reload: reloadCustomers } = usePolling(fetchCustomers, 60000)
@@ -27,6 +32,10 @@ export function MobileBankingPage({ demo = false }: { demo?: boolean }) {
   const [stale, setStale] = useState(false)
   const [retry, setRetry] = useState(0)
   const [pollError, setPollError] = useState(false)
+  const changePayment = useCallback((value: Payment | null) => {
+    setPayment(value)
+    onPaymentChange?.(value)
+  }, [onPaymentChange])
 
   useEffect(() => {
     if (!restoreId) return
@@ -34,7 +43,7 @@ export function MobileBankingPage({ demo = false }: { demo?: boolean }) {
     fetchPayment(restoreId).then(
       (value) => {
         if (alive) {
-          setPayment(value)
+          changePayment(value)
           setRestoreId(null)
           setRestoreError(false)
         }
@@ -55,7 +64,7 @@ export function MobileBankingPage({ demo = false }: { demo?: boolean }) {
     return () => {
       alive = false
     }
-  }, [restoreId, retry, storageKey])
+  }, [restoreId, retry, storageKey, changePayment])
 
   useEffect(() => {
     if (restoreId) return
@@ -75,9 +84,7 @@ export function MobileBankingPage({ demo = false }: { demo?: boolean }) {
         fetchPayment(payment.id).then(
           (value) => {
             if (!alive) return
-            setPayment((current) =>
-              current?.id === value.id && current.status === 'HELD' ? value : current
-            )
+            changePayment(value)
             setPollError(false)
           },
           () => {
@@ -90,7 +97,7 @@ export function MobileBankingPage({ demo = false }: { demo?: boolean }) {
       alive = false
       clearInterval(id)
     }
-  }, [payment?.id, payment?.status])
+  }, [payment?.id, payment?.status, changePayment])
 
   const outcome: Outcome | null = payment && payment.status !== 'HELD' ? payment.status : null
 
@@ -178,7 +185,7 @@ export function MobileBankingPage({ demo = false }: { demo?: boolean }) {
                   demo={demo}
                   onConfirmed={(value) => {
                     setStale(false)
-                    setPayment(value)
+                    changePayment(value)
                   }}
                 />
               )}
@@ -188,7 +195,7 @@ export function MobileBankingPage({ demo = false }: { demo?: boolean }) {
                   payment={payment}
                   onChange={(value) => {
                     setPollError(false)
-                    setPayment(value)
+                    changePayment(value)
                   }}
                 />
               )}
@@ -217,7 +224,7 @@ export function MobileBankingPage({ demo = false }: { demo?: boolean }) {
                   <button
                     type="button"
                     className="btn btn--primary btn--new-transfer"
-                    onClick={() => setPayment(null)}
+                    onClick={() => changePayment(null)}
                   >
                     <Icon name="refresh" />
                     <span>{t('phone.newTransfer')}</span>

@@ -13,6 +13,10 @@ export class ApiError extends Error {
 
 export const apiUrl = (path: string) => BASE + path
 
+export async function revokeSessions(): Promise<void> {
+  await http<{ revoked: boolean }>('/account/revoke-sessions', { method: 'POST' })
+}
+
 export async function http<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const hasBody = init.body !== undefined
   const user = firebaseAuth?.currentUser

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
+  updatePassword,
   type User,
 } from 'firebase/auth'
 import { firebaseAuth, firebaseConfigurationError, googleProvider } from './firebase'
@@ -90,6 +93,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!firebaseAuth) throw new Error('Firebase Auth is not configured')
         setSessionError('')
         await firebaseSignOut(firebaseAuth)
+      },
+      changePassword: async (currentPassword, newPassword) => {
+        const currentUser = firebaseAuth?.currentUser
+        if (!currentUser?.email) throw new Error('Password change is unavailable')
+        const credential = EmailAuthProvider.credential(currentUser.email, currentPassword)
+        await reauthenticateWithCredential(currentUser, credential)
+        await updatePassword(currentUser, newPassword)
       },
     }),
     [user, role, loading, sessionError],
