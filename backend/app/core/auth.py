@@ -73,3 +73,16 @@ def require_authenticated_user(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Firebase token verification is unavailable",
         ) from exc
+
+
+def require_operator(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> dict[str, Any]:
+    identity = require_authenticated_user(request, credentials)
+    if identity.get("role") != "operator":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operator role required",
+        )
+    return identity

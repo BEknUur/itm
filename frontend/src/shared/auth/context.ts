@@ -1,8 +1,10 @@
 import { createContext } from 'react'
 import type { User } from 'firebase/auth'
+import type { UserRole } from './role'
 
 export type AuthContextValue = {
   user: User | null
+  role: UserRole
   loading: boolean
   sessionError: string
   configurationError: string | null

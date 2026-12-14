@@ -5,6 +5,7 @@ import { MobileBankingPage } from '@/pages/mobile-banking'
 import { AnalyticsPage } from '@/pages/analytics'
 import { useI18n } from '@/shared/i18n'
 import { AuthScreen, useAuth } from '@/shared/auth'
+import type { UserRole } from '@/shared/auth/role'
 import {
   browserStorage,
   nextTheme,
@@ -21,10 +22,17 @@ const icons = { client: 'transfer', operator: 'headset', analytics: 'chart', dem
 
 export function App() {
   const { t } = useI18n()
-  const { user, loading, sessionError, signOut } = useAuth()
+  const { user, role, loading, sessionError, signOut } = useAuth()
   const [signOutError, setSignOutError] = useState('')
-  const [view, setView] = useState<View>('client')
+  const [viewSelection, setViewSelection] = useState<{
+    role: UserRole
+    view: View
+  } | null>(null)
   const [theme, setTheme] = useState<Theme>(() => readSavedTheme(browserStorage()))
+  const view = viewSelection?.role === role
+    ? viewSelection.view
+    : role === 'operator' ? 'operator' : 'client'
+  const setView = (nextView: View) => setViewSelection({ role, view: nextView })
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -39,6 +47,10 @@ export function App() {
     return <main className="auth-page"><p role="status">{t('auth.loading')}</p></main>
   }
   if (!user) return <AuthScreen />
+
+  const navViews = role === 'operator'
+    ? (['client', 'operator', 'analytics', 'demo'] as const)
+    : (['client'] as const)
 
   return (
     <div className="site-shell" data-theme={theme}>
@@ -112,7 +124,7 @@ export function App() {
       {/* Segmented Navigation Bar */}
       <nav className="site-nav" aria-label={t('nav.label')}>
         <div className="site-nav__container">
-          {(['client', 'operator', 'analytics', 'demo'] as const).map((value) => (
+          {navViews.map((value) => (
             <button
               key={value}
               type="button"

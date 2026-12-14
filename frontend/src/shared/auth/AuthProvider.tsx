@@ -9,31 +9,65 @@ import {
 } from 'firebase/auth'
 import { firebaseAuth, firebaseConfigurationError, googleProvider } from './firebase'
 import { AuthContext, type AuthContextValue } from './context'
+import { roleFromClaims, type UserRole } from './role'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [role, setRole] = useState<UserRole>('customer')
   const [loading, setLoading] = useState(firebaseAuth !== null)
   const [sessionError, setSessionError] = useState('')
 
   useEffect(() => {
     if (!firebaseAuth) return
 
-    return onAuthStateChanged(
+    let active = true
+    let request = 0
+
+    const unsubscribe = onAuthStateChanged(
       firebaseAuth,
-      (currentUser) => {
+      async (currentUser) => {
+        const currentRequest = ++request
+        if (!active) return
+
         setUser(currentUser)
-        setLoading(false)
+        setSessionError('')
+
+        if (!currentUser) {
+          setRole('customer')
+          setLoading(false)
+          return
+        }
+
+        setLoading(true)
+        try {
+          const tokenResult = await currentUser.getIdTokenResult(true)
+          if (!active || currentRequest !== request) return
+          setRole(roleFromClaims(tokenResult.claims))
+        } catch (error) {
+          if (!active || currentRequest !== request) return
+          setRole('customer')
+          setSessionError(error instanceof Error ? error.message : String(error))
+        } finally {
+          if (active && currentRequest === request) setLoading(false)
+        }
       },
       (error) => {
+        if (!active) return
         setSessionError(error.message)
         setLoading(false)
       },
     )
+
+    return () => {
+      active = false
+      unsubscribe()
+    }
   }, [])
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
+      role,
       loading,
       sessionError,
       configurationError: firebaseConfigurationError,
@@ -58,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await firebaseSignOut(firebaseAuth)
       },
     }),
-    [user, loading, sessionError],
+    [user, role, loading, sessionError],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

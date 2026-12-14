@@ -63,9 +63,21 @@ or NAFC connection is configured.
    and set the backend project ID and credential in `backend/.env`. For Vite
    development, copy `frontend/.env.example` to `frontend/.env.local`.
 
-All demo pages and API operations require a signed-in Firebase user. This change
-adds authentication, not separate customer/operator roles; any authenticated user
-can access the demo's operator endpoints. The health endpoint remains public.
+All demo pages and API operations require a signed-in Firebase user. Customer
+users default to the `customer` role. Operator screens and endpoints require the
+Firebase custom claim `role: "operator"`; the backend checks this claim, so hiding
+the operator navigation in the frontend is not the authorization boundary.
+
+Set a role with the backend administration script:
+
+```bash
+cd backend
+uv run python scripts/set_firebase_role.py operator@example.com operator
+```
+
+The script preserves existing custom claims and supports `customer` or `operator`.
+The user must sign out and sign in again, or force-refresh their Firebase ID token,
+after the claim changes. The health endpoint remains public.
 
 ## 1. Railway
 
