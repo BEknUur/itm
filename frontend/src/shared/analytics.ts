@@ -1,5 +1,5 @@
 import { getAnalytics, isSupported, logEvent, type Analytics } from 'firebase/analytics'
-import { firebaseApp } from './auth/firebase'
+import { firebaseApp, firebaseMeasurementId } from './auth/firebase'
 
 export type AnalyticsEvent =
   | 'sign_up'
@@ -15,12 +15,11 @@ export type AnalyticsEvent =
 
 type EventParameters = Record<string, string | number>
 
-const measurementId = import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
 let analyticsClient: Promise<Analytics | null> | undefined
 
 async function getClient(): Promise<Analytics | null> {
   const app = firebaseApp
-  if (!app || !measurementId) return null
+  if (!app || !firebaseMeasurementId) return null
   analyticsClient ??= isSupported().then((supported) =>
     supported ? getAnalytics(app) : null,
   )
