@@ -53,4 +53,6 @@ test('service worker bypasses API requests', async () => {
   const worker = await readFile(publicUrl('sw.js'), 'utf8')
   assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/)
   assert.match(worker, /request\.method !== 'GET'/)
+  assert.match(worker, /safestep-shell-v2/)
+  assert.match(worker, /Navigation request failed/)
 })

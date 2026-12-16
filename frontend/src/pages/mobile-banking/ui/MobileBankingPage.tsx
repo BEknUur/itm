@@ -40,9 +40,15 @@ export function MobileBankingPage({ demo = false, onPaymentChange }: Props) {
   useEffect(() => {
     if (!restoreId) return
     let alive = true
+    const timeout = window.setTimeout(() => {
+      if (alive) {
+        setRestoreError(true)
+      }
+    }, 16_000)
     fetchPayment(restoreId).then(
       (value) => {
         if (alive) {
+          window.clearTimeout(timeout)
           changePayment(value)
           setRestoreId(null)
           setRestoreError(false)
@@ -50,6 +56,7 @@ export function MobileBankingPage({ demo = false, onPaymentChange }: Props) {
       },
       (error) => {
         if (!alive) return
+        window.clearTimeout(timeout)
         if (error instanceof ApiError && error.status === 404) {
           try {
             sessionStorage.removeItem(storageKey)
@@ -63,6 +70,7 @@ export function MobileBankingPage({ demo = false, onPaymentChange }: Props) {
     )
     return () => {
       alive = false
+      window.clearTimeout(timeout)
     }
   }, [restoreId, retry, storageKey, changePayment])
 

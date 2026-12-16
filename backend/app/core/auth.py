@@ -51,6 +51,8 @@ def require_authenticated_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> dict[str, Any]:
     settings: Settings = request.app.state.settings
+    if settings.local_demo_auth:
+        return {"uid": "local-demo-user", "role": "customer"}
     if not settings.firebase_project_id:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'safestep-shell-v1'
+const CACHE_NAME = 'safestep-shell-v2'
 const APP_SHELL = [
   '/',
   '/manifest.json',
@@ -40,11 +40,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
+          if (!response.ok) throw new Error(`Navigation request failed: ${response.status}`)
           const copy = response.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put('/', copy))
+          void caches.open(CACHE_NAME).then((cache) => cache.put('/', copy))
           return response
         })
-        .catch(() => caches.match('/')),
+        .catch(async () => (await caches.match('/')) ?? new Response('Offline', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        })),
     )
     return
   }

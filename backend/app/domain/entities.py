@@ -65,6 +65,8 @@ class Payment:
     def _ensure_held(self) -> None:
         if self.status is not PaymentStatus.HELD:
             raise InvalidPaymentState(f"Payment {self.id} is {self.status}, not HELD")
+        if self.hold_until is not None and self.hold_until <= _now():
+            raise InvalidPaymentState(f"Payment {self.id} hold window has expired")
 
 
 @dataclass

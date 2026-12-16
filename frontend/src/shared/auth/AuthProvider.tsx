@@ -43,7 +43,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setLoading(true)
         try {
-          const tokenResult = await currentUser.getIdTokenResult(true)
+          const timeout = new Promise<never>((_, reject) => {
+            window.setTimeout(() => reject(new Error('Authentication timed out')), 15_000)
+          })
+          const tokenResult = await Promise.race([
+            currentUser.getIdTokenResult(true),
+            timeout,
+          ])
           if (!active || currentRequest !== request) return
           setRole(roleFromClaims(tokenResult.claims))
         } catch (error) {
