@@ -1,5 +1,36 @@
 # Railway backend + PostgreSQL / Vercel frontend
 
+## Railway account migration — 16 December 2026
+
+The replacement Railway project is `sublime-healing`, production environment:
+
+- Backend: <https://itm-production-fed97f30.up.railway.app/api/health>, verified
+  HTTP 200 with `{"status":"ok"}`.
+- The GitHub service uses Root Directory `/backend`, `Dockerfile`, and healthcheck
+  `/api/health`. Deployment `83e94394-4131-433d-9833-df487f52e33c` succeeded
+  from commit `9f01de8`.
+- Railway supplies `PORT=8080` for this deployment. The public domain targets
+  **8080**, not the old service's 8000.
+- A new `Postgres` service is running in the same project.
+  `SAFESTEP_DATABASE_URL` references `${{Postgres.DATABASE_URL}}`.
+  This is a new database with synthetic seed data, not a migration of old records.
+- `frontend/vercel.json` now forwards API calls to this replacement backend.
+  Vercel production deployment `dpl_DaGUyL9NKVMb3BkN7ZJ4wNYVm6w6` is ready:
+  <https://safestep-itm.vercel.app/api/health> returns HTTP 200 and
+  `{"status":"ok"}` with `Cache-Control: no-store`.
+  It was deployed from tracked frontend source plus the updated proxy config;
+  commit the config change before future Git-based deployments.
+- `SAFESTEP_FIREBASE_PROJECT_ID=itpm-7dd24` is configured, but the Firebase
+  service-account secret still needs to be provided as
+  `SAFESTEP_FIREBASE_SERVICE_ACCOUNT_JSON`. Do not enable `SAFESTEP_LOCAL_DEMO_AUTH`
+  to bypass this requirement on the public deployment. A successful healthcheck
+  alone does not verify signed-in API access.
+  An unauthenticated `/api/customers` request returns 401 as intended; a bearer
+  probe currently returns 503, `Firebase token verification is unavailable`.
+
+The November deployment details below are historical; the old Railway domain
+must not be used for new frontend deployments.
+
 ## Live deployment — verified 17 November 2026
 
 | Component | Address / status |
