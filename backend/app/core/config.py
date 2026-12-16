@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
     firebase_project_id: str | None = None
     firebase_service_account_json: SecretStr | None = None
+    local_demo_auth: bool = False
 
     risk_threshold: int = Field(50, ge=1, le=100)
     hold_minutes: int = Field(30, ge=30, le=120)

@@ -22,14 +22,28 @@ export async function http<T>(path: string, init: { method?: string; body?: unkn
   const user = firebaseAuth?.currentUser
   if (!user) throw new ApiError(401, 'Authentication required')
   const token = await user.getIdToken()
-  const res = await fetch(apiUrl(path), {
-    method: init.method ?? (hasBody ? 'POST' : 'GET'),
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: hasBody ? JSON.stringify(init.body) : undefined,
-  })
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 15_000)
+  let res: Response
+  try {
+    res = await fetch(apiUrl(path), {
+      method: init.method ?? (hasBody ? 'POST' : 'GET'),
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: hasBody ? JSON.stringify(init.body) : undefined,
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new ApiError(504, 'Request timed out')
+    }
+    throw new ApiError(503, 'API is temporarily unavailable')
+  } finally {
+    window.clearTimeout(timeout)
+  }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
     throw new ApiError(res.status, typeof data.detail === 'string' ? data.detail : res.statusText)

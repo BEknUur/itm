@@ -20,11 +20,19 @@ class CustomerOut(_Out):
 
 
 class ConfirmPaymentIn(BaseModel):
-    customer_id: str
-    payee: str = Field(min_length=1)
-    amount: float = Field(gt=0)
-    device_id: str = Field(min_length=1)
-    failed_otp: int = Field(0, ge=0)
+    customer_id: str = Field(min_length=1)
+    payee: str = Field(min_length=1, max_length=200)
+    amount: float = Field(gt=0, le=1e12)
+    device_id: str = Field(min_length=1, max_length=200)
+    failed_otp: int = Field(0, ge=0, le=10)
+
+    @field_validator("customer_id", "payee", "device_id")
+    @classmethod
+    def trim_and_reject_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("A nonblank value is required")
+        return value
 
 
 class PaymentOut(_Out):
@@ -52,7 +60,15 @@ class WarningOut(_Out):
 
 
 class StepUpApproveIn(BaseModel):
-    device_id: str = Field(min_length=1)
+    device_id: str = Field(min_length=1, max_length=200)
+
+    @field_validator("device_id")
+    @classmethod
+    def trim_device(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("A nonblank device ID is required")
+        return value
 
 
 class AgentDecisionIn(BaseModel):
