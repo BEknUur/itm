@@ -83,8 +83,11 @@ or NAFC connection is configured.
 2. Set the Web App's `apiKey`, `authDomain`, `projectId`, and `appId` as
    `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`,
    `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID` in the Vercel project's
-   Production/Preview environments. These values are public client configuration,
-   not server credentials. Rebuild and redeploy after setting them.
+   Production/Preview environments. To enable analytics, also set
+   `VITE_FIREBASE_MEASUREMENT_ID` to the Web App's `G-...` Measurement ID from its
+   linked Google Analytics data stream. Analytics is disabled while that value is
+   empty. These values are public client configuration, not server credentials.
+   Rebuild and redeploy after setting them.
 3. Set `SAFESTEP_FIREBASE_PROJECT_ID` to the same project ID in Railway. Provide
    backend credentials using Railway's secret variables:
    `SAFESTEP_FIREBASE_SERVICE_ACCOUNT_JSON` (the service-account JSON), or use
