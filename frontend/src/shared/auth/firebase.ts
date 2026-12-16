@@ -2,7 +2,7 @@ import { getApp, getApps, initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 
 export const firebaseMeasurementId =
-  import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || 'G-TDQFWCBKG2'
+  import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || 'G-GW4WZQV63P'
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
