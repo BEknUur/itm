@@ -1,8 +1,16 @@
 """Ports the use cases depend on. Infrastructure provides the implementations."""
 
+from datetime import datetime
 from typing import Protocol
 
-from app.domain.entities import AuditEvent, Customer, Incident, Payment, PaymentStatus
+from app.domain.entities import (
+    AuditEvent,
+    Customer,
+    Incident,
+    Payment,
+    PaymentStatus,
+    QrVerification,
+)
 
 
 class CustomerRepository(Protocol):
@@ -15,6 +23,13 @@ class PaymentRepository(Protocol):
     async def add(self, payment: Payment) -> None: ...
     async def update(self, payment: Payment) -> None: ...
     async def list(self, status: PaymentStatus | None = None) -> list[Payment]: ...
+
+
+class QrVerificationRepository(Protocol):
+    async def add(self, verification: QrVerification) -> None: ...
+    async def get_for_update(self, token_hash: str) -> QrVerification | None: ...
+    async def invalidate_active_for_payment(self, payment_id: str, now: datetime) -> None: ...
+    async def update(self, verification: QrVerification) -> None: ...
 
 
 class AuditLog(Protocol):

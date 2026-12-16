@@ -59,6 +59,76 @@ def test_not_me_cancels_and_reports_to_nafc(client):
     assert actions == ["SCORED", "HELD", "CANCELLED", "NAFC_REPORTED"]
 
 
+def test_second_device_qr_approval_is_bound_and_single_use(client):
+    p = confirm(client)
+    challenge_response = client.post(f"/api/payments/{p['id']}/qr-verification")
+    assert challenge_response.status_code == 200, challenge_response.text
+    challenge = challenge_response.json()
+    token = challenge["token"]
+    assert len(token) >= 32
+
+    lookup = client.post(
+        "/api/qr-verifications/lookup",
+        json={"token": token, "language": "kk"},
+    )
+    assert lookup.status_code == 200, lookup.text
+    assert lookup.json()["payment"]["id"] == p["id"]
+    assert lookup.json()["warning"]["language"] == "kk"
+
+    other_user = client.post(
+        "/api/qr-verifications/decision",
+        json={"token": token, "language": "ru", "decision": "approve"},
+        headers={"Authorization": "Bearer other-token"},
+    )
+    assert other_user.status_code == 404
+
+    decision = client.post(
+        "/api/qr-verifications/decision",
+        json={"token": token, "language": "ru", "decision": "approve"},
+    )
+    assert decision.status_code == 200, decision.text
+    assert decision.json()["status"] == "RELEASED"
+
+    replay = client.post(
+        "/api/qr-verifications/decision",
+        json={"token": token, "language": "ru", "decision": "approve"},
+    )
+    assert replay.status_code == 404
+    audit = client.get(f"/api/audit/{p['id']}").json()
+    assert [event["action"] for event in audit][-2:] == [
+        "RELEASED",
+        "QR_VERIFICATION_DECIDED",
+    ]
+    assert token not in str(audit)
+
+
+def test_second_device_qr_denial_cancels_and_reports(client):
+    p = confirm(client)
+    challenge = client.post(f"/api/payments/{p['id']}/qr-verification").json()
+    response = client.post(
+        "/api/qr-verifications/decision",
+        json={"token": challenge["token"], "language": "ru", "decision": "deny"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "CANCELLED"
+    assert client.get("/api/nafc/incidents").json()[0]["payment_id"] == p["id"]
+
+
+def test_qr_verification_cannot_be_created_for_sent_payment(client):
+    p = confirm(
+        client,
+        payee="KZ12 Mother",
+        amount=20_000,
+        device_id="iphone-aigerim",
+        failed_otp=0,
+    )
+
+    response = client.post(f"/api/payments/{p['id']}/qr-verification")
+
+    assert response.status_code == 409
+
+
 def test_agent_fast_release_and_double_decision_rejected(client):
     p = confirm(client)
     decision = {"agent": "Dana", "reason": "customer called, genuine rent payment"}

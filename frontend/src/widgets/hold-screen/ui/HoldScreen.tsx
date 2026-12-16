@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchWarning, HoldTimer, type HoldWarning, type Lang, type Payment } from '@/entities/payment'
 import { LanguageSwitcher } from '@/features/select-language'
 import { StepUpActions } from '@/features/step-up'
+import { HoldQrChallenge } from '@/features/qr-verification'
 import { useI18n } from '@/shared/i18n'
 import { formatMoney } from '@/shared/lib'
 import { Icon, RequestError } from '@/shared/ui'
@@ -118,6 +119,8 @@ export function HoldScreen({ payment, onChange }: Props) {
           <p>{warning.action}</p>
         </div>
       </div>
+
+      <HoldQrChallenge payment={payment} />
 
       <StepUpActions
         payment={payment}

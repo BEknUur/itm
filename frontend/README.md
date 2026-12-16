@@ -1,5 +1,15 @@
 # React + TypeScript + Vite
 
+## Firebase Analytics
+
+Set `VITE_FIREBASE_MEASUREMENT_ID` to the `G-...` Measurement ID for the Firebase
+web app's linked Google Analytics data stream. Copy it from Firebase Console →
+Project settings → Your apps → Web app, and add it to the frontend environment
+for both local development and the deployed site. Analytics stays disabled when
+this value is empty. The app records sign-up and login events, payment and QR
+flow events, and operator hold alerts; it does not send payment amounts or
+account identifiers to Analytics.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

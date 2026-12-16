@@ -58,3 +58,13 @@ class IncidentOutboxModel(Base):
     signals: Mapped[list]
     reason: Mapped[str]
     created_at: Mapped[datetime]
+
+
+class QrVerificationModel(Base):
+    __tablename__ = "qr_verifications"
+    token_hash: Mapped[str] = mapped_column(String, primary_key=True)
+    payment_id: Mapped[str] = mapped_column(String, index=True)
+    owner_uid_hash: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+    consumed_at: Mapped[datetime | None]
+    created_at: Mapped[datetime]

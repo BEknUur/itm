@@ -3733,6 +3733,352 @@ h1, h2, h3, p {
   }
 }
 
+/* QR payment and second-device verification */
+.merchant-qr-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed var(--border-highlight);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.merchant-qr-tools__heading,
+.hold-qr-challenge__heading,
+.qr-review-page__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.merchant-qr-tools__heading h3,
+.hold-qr-challenge__heading h3 {
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.merchant-qr-tools__heading p,
+.hold-qr-challenge__heading p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.merchant-qr-tools__icon,
+.qr-review-page__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+  color: var(--brand);
+  background: var(--ok-bg);
+}
+
+.merchant-qr-tools__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn--secondary {
+  color: var(--brand);
+  border-color: var(--border-highlight);
+}
+
+.merchant-qr-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.merchant-qr-catalog > p {
+  font-size: 11px;
+}
+
+.merchant-qr-catalog__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.merchant-qr-product {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: center;
+  font-size: 11px;
+}
+
+.merchant-qr-product svg {
+  width: min(100%, 132px);
+  height: auto;
+  padding: 5px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.qr-selected-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--ok-bg);
+  color: var(--brand);
+  font-size: 11px;
+}
+
+.qr-scanner-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.qr-scanner-card {
+  width: min(100%, 520px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.qr-scanner-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qr-scanner-card__header h3 {
+  font-size: 16px;
+}
+
+.qr-scanner-video {
+  width: 100%;
+  max-height: 65vh;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: #000;
+}
+
+.qr-scanner-card p {
+  font-size: 12px;
+}
+
+.hold-qr-challenge {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-highlight);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.hold-qr-challenge__heading > .icon {
+  flex: 0 0 auto;
+  color: var(--brand);
+}
+
+.hold-qr-challenge__content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: #17212b;
+}
+
+.hold-qr-challenge__content svg {
+  flex: 0 0 auto;
+}
+
+.hold-qr-challenge__details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hold-qr-challenge__details p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.hold-qr-challenge__expiry {
+  font-weight: 750;
+}
+
+.qr-challenge-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.qr-review-page {
+  width: min(100%, 720px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 24px auto;
+  padding: clamp(18px, 4vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.qr-review-page__header {
+  align-items: center;
+}
+
+.qr-review-page__header h1 {
+  font-size: clamp(20px, 4vw, 28px);
+  margin-bottom: 5px;
+}
+
+.qr-review-page__header p,
+.qr-review-payment .muted {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.qr-review-payment {
+  padding: 20px;
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  text-align: center;
+}
+
+.qr-review-payment__amount {
+  font: 800 28px 'JetBrains Mono', monospace;
+  color: var(--warn);
+}
+
+.qr-review-payment__payee {
+  margin: 7px 0 12px;
+  font-weight: 750;
+}
+
+.qr-review-warning {
+  padding: 18px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  color: var(--text);
+}
+
+.qr-review-warning h2 {
+  margin-bottom: 8px;
+  color: var(--danger);
+  font-size: 16px;
+}
+
+.qr-review-warning p,
+.qr-review-warning li {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.qr-review-warning ul {
+  margin: 10px 0;
+  padding-left: 20px;
+}
+
+.qr-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.qr-review-actions .btn {
+  flex: 1 1 200px;
+  white-space: normal;
+}
+
+.btn--danger {
+  color: var(--danger);
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+.qr-review-complete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--ok-bg);
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.qr-review-error {
+  padding: 16px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.qr-review-error p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.queue-new-hold-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 18px 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.queue-new-hold-alert > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .hold-qr-challenge__content {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .qr-challenge-error,
+  .queue-new-hold-alert {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 /* Final cascade: redesigned dashboard layout wins over legacy dashboard rules. */
 .client-dashboard {
   padding: 0 !important;

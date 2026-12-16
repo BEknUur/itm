@@ -1,7 +1,15 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { AuditTimeline } from '@/entities/audit'
-import { fetchPayments, HoldTimer, ScoreMeter, SignalChips, StatusBadge } from '@/entities/payment'
+import {
+  fetchPayments,
+  HoldTimer,
+  ScoreMeter,
+  SignalChips,
+  StatusBadge,
+  type Payment,
+} from '@/entities/payment'
 import { HoldDecisionForm } from '@/features/hold-decision'
+import { trackAnalyticsEvent } from '@/shared/analytics'
 import { useI18n } from '@/shared/i18n'
 import { formatMoney, formatTime, usePolling } from '@/shared/lib'
 import { Icon, RequestError } from '@/shared/ui'
@@ -13,6 +21,23 @@ export function PaymentsQueue({ agent }: { agent: string }) {
   const [openId, setOpenId] = useState<string | null>(null)
   const [status, setStatus] = useState<StatusFilter>('HELD')
   const [query, setQuery] = useState('')
+  const [newHold, setNewHold] = useState<Payment | null>(null)
+  const previousStatuses = useRef<Map<string, Payment['status']> | null>(null)
+
+  useEffect(() => {
+    if (!payments) return
+    const previous = previousStatuses.current
+    if (previous) {
+      const newPayment = payments.find(
+        (payment) => payment.status === 'HELD' && previous.get(payment.id) !== 'HELD',
+      )
+      if (newPayment) {
+        setNewHold(newPayment)
+        void trackAnalyticsEvent('operator_hold_alert')
+      }
+    }
+    previousStatuses.current = new Map(payments.map((payment) => [payment.id, payment.status]))
+  }, [payments])
 
   const rows = filterPayments(payments ?? [], query, status)
 
@@ -58,6 +83,28 @@ export function PaymentsQueue({ agent }: { agent: string }) {
           </button>
         </div>
       </header>
+
+      {newHold && (
+        <div className="queue-new-hold-alert" role="alert" aria-live="assertive">
+          <div>
+            <strong>{t('queue.newHoldAlert')}</strong>
+            <span>
+              {formatMoney(newHold.amount)} → {newHold.payee}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => {
+              setStatus('HELD')
+              setQuery('')
+              setNewHold(null)
+            }}
+          >
+            {t('queue.viewNewHold')}
+          </button>
+        </div>
+      )}
 
       <div className="queue-filters-bar">
         <div className="search-input-box">

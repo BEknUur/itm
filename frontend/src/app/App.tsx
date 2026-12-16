@@ -11,6 +11,7 @@ import {
 } from '@/pages/mobile-banking'
 import type { Payment } from '@/entities/payment'
 import { AnalyticsPage } from '@/pages/analytics'
+import { QrVerificationPage } from '@/pages/qr-verification'
 import { useI18n } from '@/shared/i18n'
 import { AuthScreen, useAuth } from '@/shared/auth'
 import type { UserRole } from '@/shared/auth/role'
@@ -34,6 +35,11 @@ const icons = {
   demo: 'grid',
 } as const
 
+function readQrVerificationToken(): string | null {
+  const token = new URLSearchParams(window.location.hash.slice(1)).get('verify')
+  return token && /^[A-Za-z0-9_-]{32,128}$/.test(token) ? token : null
+}
+
 export function App() {
   const { t } = useI18n()
   const { user, role, loading, sessionError, signOut } = useAuth()
@@ -45,6 +51,7 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(() => readSavedTheme(browserStorage()))
   const [clientPayment, setClientPayment] = useState<Payment | null>(null)
   const [clientHistory, setClientHistory] = useState<Payment[]>(readClientHistory)
+  const [qrVerificationToken, setQrVerificationToken] = useState(readQrVerificationToken)
   const view = viewSelection?.role === role
     ? viewSelection.view
     : role === 'operator' ? 'operator' : 'client'
@@ -68,8 +75,19 @@ export function App() {
     saveTheme(browserStorage(), theme)
   }, [theme])
 
+  useEffect(() => {
+    const updateToken = () => setQrVerificationToken(readQrVerificationToken())
+    window.addEventListener('hashchange', updateToken)
+    return () => window.removeEventListener('hashchange', updateToken)
+  }, [])
+
   const toggleTheme = () => {
     setTheme(nextTheme)
+  }
+
+  const closeQrVerification = () => {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+    setQrVerificationToken(null)
   }
 
   if (loading) {
@@ -151,6 +169,7 @@ export function App() {
       </header>
 
       {/* Segmented Navigation Bar */}
+      {!qrVerificationToken && (
       <nav className="site-nav" aria-label={t('nav.label')}>
         <div className="site-nav__container">
           {navViews.map((value) => (
@@ -170,10 +189,14 @@ export function App() {
           ))}
         </div>
       </nav>
+      )}
 
       {/* Main Workspace Area */}
       <main className="workspace">
-        {view === 'client' && (
+        {qrVerificationToken && (
+          <QrVerificationPage token={qrVerificationToken} onClose={closeQrVerification} />
+        )}
+        {!qrVerificationToken && view === 'client' && (
           <>
             {/* Striking Modern Hero Section */}
             <section className="hero">
@@ -307,9 +330,9 @@ export function App() {
           </>
         )}
 
-        {view === 'profile' && <ClientProfile />}
+        {!qrVerificationToken && view === 'profile' && <ClientProfile />}
 
-        {view === 'operator' && (
+        {!qrVerificationToken && view === 'operator' && (
           <div className="view-container">
             <div className="page-heading">
               <span className="eyebrow">SAFE STEP / THREAT MONITORING &amp; DISPATCH</span>
@@ -324,9 +347,9 @@ export function App() {
           </div>
         )}
 
-        {view === 'analytics' && <AnalyticsPage />}
+        {!qrVerificationToken && view === 'analytics' && <AnalyticsPage />}
 
-        {view === 'demo' && (
+        {!qrVerificationToken && view === 'demo' && (
           <div className="view-container">
             <div className="page-heading">
               <span className="eyebrow">SAFE STEP / DUAL PERSPECTIVE LAB</span>

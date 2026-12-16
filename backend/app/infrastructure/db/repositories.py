@@ -1,14 +1,23 @@
 from dataclasses import fields
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.entities import AuditEvent, Customer, Incident, Payment, PaymentStatus
+from app.domain.entities import (
+    AuditEvent,
+    Customer,
+    Incident,
+    Payment,
+    PaymentStatus,
+    QrVerification,
+)
 from app.infrastructure.db.models import (
     AuditEventModel,
     CustomerModel,
     IncidentOutboxModel,
     PaymentModel,
+    QrVerificationModel,
 )
 
 
@@ -53,6 +62,39 @@ class SqlPaymentRepository:
         if status is not None:
             query = query.where(PaymentModel.status == status.value)
         return [to_entity(Payment, r) for r in await self._s.scalars(query)]
+
+
+class SqlQrVerificationRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._s = session
+
+    async def add(self, verification: QrVerification) -> None:
+        self._s.add(to_row(QrVerificationModel, verification))
+
+    async def get_for_update(self, token_hash: str) -> QrVerification | None:
+        query = (
+            select(QrVerificationModel)
+            .where(QrVerificationModel.token_hash == token_hash)
+            .with_for_update()
+        )
+        row = await self._s.scalar(query)
+        return to_entity(QrVerification, row) if row else None
+
+    async def invalidate_active_for_payment(self, payment_id: str, now: datetime) -> None:
+        query = (
+            select(QrVerificationModel)
+            .where(
+                QrVerificationModel.payment_id == payment_id,
+                QrVerificationModel.consumed_at.is_(None),
+                QrVerificationModel.expires_at > now,
+            )
+            .with_for_update()
+        )
+        for row in await self._s.scalars(query):
+            row.consumed_at = now
+
+    async def update(self, verification: QrVerification) -> None:
+        await self._s.merge(to_row(QrVerificationModel, verification))
 
 
 class SqlAuditLog:
