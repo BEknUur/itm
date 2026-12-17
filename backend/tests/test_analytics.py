@@ -7,8 +7,8 @@ from app.infrastructure.db.models import AuditEventModel, PaymentModel
 from app.infrastructure.db.repositories import to_row
 
 
-def test_empty_analytics_and_zero_filled_days(client):
-    response = client.get("/api/agent/analytics?start_date=2000-01-01&end_date=2000-01-03")
+def test_empty_analytics_and_zero_filled_days(operator_client):
+    response = operator_client.get("/api/agent/analytics?start_date=2000-01-01&end_date=2000-01-03")
     assert response.status_code == 200
     data = response.json()
     assert data["total_payments"] == 0
@@ -22,17 +22,17 @@ def test_empty_analytics_and_zero_filled_days(client):
     "start_date=2000-01-01&end_date=2001-01-01",
     "start_date=garbage", "start_date=2026-02-30", "start_date=20260101",
 ])
-def test_invalid_analytics_interval(client, query):
-    assert client.get(f"/api/agent/analytics?{query}").status_code == 422
+def test_invalid_analytics_interval(operator_client, query):
+    assert operator_client.get(f"/api/agent/analytics?{query}").status_code == 422
 
 
-def test_default_analytics_has_seven_utc_dates(client):
-    data = client.get("/api/agent/analytics").json()
+def test_default_analytics_has_seven_utc_dates(operator_client):
+    data = operator_client.get("/api/agent/analytics").json()
     assert len(data["daily"]) == 7
     assert data["end_date"] == datetime.now(UTC).date().isoformat()
 
 
-def test_analytics_mixed_created_cohort_and_decision_time(client):
+def test_analytics_mixed_created_cohort_and_decision_time(operator_client):
     # Fixtures are inserted only into the allowlisted test database.
     import asyncio
     from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
@@ -63,7 +63,7 @@ def test_analytics_mixed_created_cohort_and_decision_time(client):
         await engine.dispose()
 
     asyncio.run(seed())
-    data = client.get("/api/agent/analytics?start_date=2026-01-02&end_date=2026-01-02").json()
+    data = operator_client.get("/api/agent/analytics?start_date=2026-01-02&end_date=2026-01-02").json()
     assert data["total_payments"] == 5
     assert data["held_payments"] == 4
     assert data["current_held"] == 1

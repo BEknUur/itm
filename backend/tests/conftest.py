@@ -29,10 +29,33 @@ def client():
     app = create_app(Settings(database_url=TEST_DB, firebase_project_id="test-project"))
 
     def test_token_verifier(token: str, _: Settings):
-        if token != "test-token":
-            raise auth.InvalidIdTokenError("Invalid test token")
-        return {"uid": "test-user"}
+        if token == "operator-token":
+            return {"uid": "operator-user", "role": "operator"}
+        if token == "test-token":
+            return {"uid": "test-user", "role": "customer"}
+        raise auth.InvalidIdTokenError("Invalid test token")
 
     app.state.firebase_token_verifier = test_token_verifier
     with TestClient(app, headers={"Authorization": "Bearer test-token"}) as c:
         yield c
+
+
+class _RoleClient:
+    def __init__(self, base: TestClient, token: str) -> None:
+        self._base = base
+        self._headers = {"Authorization": f"Bearer {token}"}
+
+    def request(self, method: str, url: str, **kwargs):
+        headers = {**self._headers, **kwargs.pop("headers", {})}
+        return self._base.request(method, url, headers=headers, **kwargs)
+
+    def get(self, url: str, **kwargs):
+        return self.request("GET", url, **kwargs)
+
+    def post(self, url: str, **kwargs):
+        return self.request("POST", url, **kwargs)
+
+
+@pytest.fixture
+def operator_client(client):
+    return _RoleClient(client, "operator-token")
