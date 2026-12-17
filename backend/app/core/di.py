@@ -22,6 +22,7 @@ from app.application.interfaces import (
 )
 from app.application.use_cases.audit import ExportAuditCsv, GetAuditTrail, ListIncidents
 from app.application.use_cases.analytics import GetOperationsAnalytics
+from app.application.use_cases.expire import ExpireDuePayments
 from app.application.use_cases.fast_release import CancelHold, ListHolds, ListPayments, ReleaseHold
 from app.application.use_cases.payments import (
     ConfirmPayment,
@@ -125,6 +126,7 @@ class UseCaseProvider(Provider):
         GetOperationsAnalytics,
         GenerateQr,
         VerifyQr,
+        ExpireDuePayments,
     )
 
 

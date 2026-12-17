@@ -12,7 +12,8 @@ from app.application.interfaces import (
     PaymentRepository,
     TransactionManager,
 )
-from app.domain.entities import AuditEvent, Customer, Payment
+from app.application.use_cases.expire import ExpireDuePayments
+from app.domain.entities import AuditEvent, Customer, Payment, PaymentStatus
 from app.domain.errors import InvalidQrPayload, NotFound
 from app.domain.qr import QrService, normalize_amount, to_minor_units
 from app.domain.risk_rules import PaymentContext, RiskScorer
@@ -140,11 +141,22 @@ class ConfirmPayment:
 
 
 class GetPayment:
-    def __init__(self, payments: PaymentRepository) -> None:
+    def __init__(self, payments: PaymentRepository, expire: ExpireDuePayments) -> None:
         self._payments = payments
+        self._expire = expire
 
     async def __call__(self, payment_id: str) -> Payment:
-        return await get_payment_or_raise(self._payments, payment_id)
+        payment = await get_payment_or_raise(self._payments, payment_id)
+        if (
+            payment.status is PaymentStatus.HELD
+            and payment.hold_until is not None
+            and payment.hold_until <= datetime.now(UTC)
+        ):
+            expired = await self._expire.expire_one(payment_id)
+            if expired is not None:
+                return expired
+            return await get_payment_or_raise(self._payments, payment_id)
+        return payment
 
 
 class GetHoldWarning:

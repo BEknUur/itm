@@ -20,6 +20,15 @@ async def get_payment_or_raise(payments: PaymentRepository, payment_id: str) -> 
     return payment
 
 
+async def get_payment_for_update_or_raise(
+    payments: PaymentRepository, payment_id: str
+) -> Payment:
+    payment = await payments.get_for_update(payment_id)
+    if payment is None:
+        raise NotFound(f"Payment {payment_id} not found")
+    return payment
+
+
 class HoldResolver:
     """The only two ways a hold ends — shared by customer step-up and agent fast-release."""
 
