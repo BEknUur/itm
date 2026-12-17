@@ -6,6 +6,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from firebase_admin import auth
+from pydantic import SecretStr
 from app.core.config import Settings
 from app.infrastructure.db.models import Base
 from app.main import create_app
@@ -26,7 +27,13 @@ async def _reset_db() -> None:
 @pytest.fixture
 def client():
     asyncio.run(_reset_db())
-    app = create_app(Settings(database_url=TEST_DB, firebase_project_id="test-project"))
+    app = create_app(
+        Settings(
+            database_url=TEST_DB,
+            firebase_project_id="test-project",
+            qr_secret=SecretStr("test-qr-secret"),
+        )
+    )
 
     def test_token_verifier(token: str, _: Settings):
         if token == "operator-token":

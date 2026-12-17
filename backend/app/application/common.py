@@ -10,6 +10,7 @@ class HoldPolicy:
     risk_threshold: int
     hold_minutes: int
     max_step_up_attempts: int
+    qr_hold_seconds: int = 60
 
 
 async def get_payment_or_raise(payments: PaymentRepository, payment_id: str) -> Payment:

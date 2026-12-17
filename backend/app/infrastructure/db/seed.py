@@ -1,5 +1,6 @@
 """Demo customers with history, so the risk rules have something to compare against."""
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.domain.entities import Customer
@@ -38,9 +39,18 @@ DEMO_CUSTOMERS = [
 
 
 async def init_db(engine: AsyncEngine) -> None:
-    # ponytail: create_all instead of Alembic; add migrations when the schema must evolve with data.
+    # Safe idempotent DDL for existing databases alongside create_all.
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        for stmt in (
+            "ALTER TABLE payments ADD COLUMN IF NOT EXISTS source VARCHAR NOT NULL DEFAULT 'transfer'",
+            "ALTER TABLE payments ADD COLUMN IF NOT EXISTS qr_id VARCHAR",
+            "ALTER TABLE payments ADD COLUMN IF NOT EXISTS purpose VARCHAR",
+            "ALTER TABLE payments ADD COLUMN IF NOT EXISTS amount_minor BIGINT",
+            "ALTER TABLE payments ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1",
+            "CREATE INDEX IF NOT EXISTS ix_payments_qr_id ON payments (qr_id)",
+        ):
+            await conn.execute(text(stmt))
     async with AsyncSession(engine) as session:
         for customer in DEMO_CUSTOMERS:
             await session.merge(to_row(CustomerModel, customer))

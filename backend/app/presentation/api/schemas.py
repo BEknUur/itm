@@ -1,9 +1,12 @@
 from datetime import date, datetime
+from decimal import Decimal
 import re
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.domain.entities import PaymentStatus
+from app.domain.qr import normalize_amount
 
 
 class _Out(BaseModel):
@@ -21,18 +24,37 @@ class CustomerOut(_Out):
 
 class ConfirmPaymentIn(BaseModel):
     customer_id: str = Field(min_length=1)
-    payee: str = Field(min_length=1, max_length=200)
-    amount: float = Field(gt=0, le=1e12)
+    payee: str | None = Field(default=None, max_length=200)
+    amount: Decimal | None = Field(default=None, gt=0, le=Decimal("1000000000000"))
     device_id: str = Field(min_length=1, max_length=200)
     failed_otp: int = Field(0, ge=0, le=10)
+    qr_text: str | None = None
+    qr_payload: dict[str, Any] | None = None
 
-    @field_validator("customer_id", "payee", "device_id")
+    @field_validator("customer_id", "device_id")
     @classmethod
     def trim_and_reject_blank(cls, value: str) -> str:
         value = value.strip()
         if not value:
             raise ValueError("A nonblank value is required")
         return value
+
+    @field_validator("payee")
+    @classmethod
+    def trim_optional_payee(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("A nonblank value is required")
+        return value
+
+    @model_validator(mode="after")
+    def validate_source_fields(self) -> "ConfirmPaymentIn":
+        if self.qr_text is None and self.qr_payload is None:
+            if not self.payee or self.amount is None:
+                raise ValueError("payee and amount are required for non-QR payments")
+        return self
 
 
 class PaymentOut(_Out):
@@ -47,6 +69,75 @@ class PaymentOut(_Out):
     hold_until: datetime | None
     step_up_attempts: int
     created_at: datetime
+    source: str = "transfer"
+    qr_id: str | None = None
+    purpose: str | None = None
+    amount_minor: int | None = None
+
+
+class QrGenerateIn(BaseModel):
+    payee: str = Field(min_length=1, max_length=200)
+    amount: Decimal | None = Field(default=None, gt=0, le=Decimal("1000000000000"))
+    purpose: str = Field(default="", max_length=200)
+    currency: str = Field(default="KZT", min_length=3, max_length=10)
+    expires_in_seconds: int = Field(default=600, ge=10, le=86400)
+
+    @field_validator("payee", "currency")
+    @classmethod
+    def strip_required(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("A nonblank value is required")
+        return value
+
+    @field_validator("purpose")
+    @classmethod
+    def strip_purpose(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def validate_decimal_amount(cls, value: Any) -> Decimal | None:
+        if value is None:
+            return None
+        if isinstance(value, float):
+            raise ValueError("Pass QR amount as string or integer, not float")
+        return normalize_amount(value)
+
+
+class QrGenerateOut(_Out):
+    qr_id: str
+    payee: str
+    amount: str | None
+    amount_minor: int | None
+    currency: str
+    purpose: str
+    expires_at: datetime
+    sig: str
+    payload: dict[str, Any]
+    qr_text: str
+
+
+class QrVerifyIn(BaseModel):
+    qr_text: str | None = None
+    payload: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def require_one(self) -> "QrVerifyIn":
+        if self.qr_text is None and self.payload is None:
+            raise ValueError("Provide qr_text or payload")
+        return self
+
+
+class QrVerifyOut(_Out):
+    valid: bool = True
+    qr_id: str
+    payee: str
+    amount: str | None
+    amount_minor: int | None
+    currency: str
+    purpose: str
+    expires_at: datetime
 
 
 class WarningOut(_Out):

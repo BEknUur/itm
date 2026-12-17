@@ -29,8 +29,10 @@ from app.application.use_cases.payments import (
     GetPayment,
     ListCustomers,
 )
+from app.application.use_cases.qr import GenerateQr, VerifyQr
 from app.application.use_cases.step_up import ApproveStepUp, DenyStepUp
 from app.core.config import Settings
+from app.domain.qr import QrService
 from app.domain.risk_rules import (
     FailedOtp,
     FirstLargeP2P,
@@ -94,7 +96,12 @@ class DomainProvider(Provider):
             risk_threshold=s.risk_threshold,
             hold_minutes=s.hold_minutes,
             max_step_up_attempts=s.max_step_up_attempts,
+            qr_hold_seconds=s.qr_hold_seconds,
         )
+
+    @provide(scope=Scope.APP)
+    def qr_service(self, s: Settings) -> QrService:
+        return QrService(s.qr_secret.get_secret_value() if s.qr_secret else None)
 
 
 class UseCaseProvider(Provider):
@@ -116,6 +123,8 @@ class UseCaseProvider(Provider):
         ExportAuditCsv,
         ListIncidents,
         GetOperationsAnalytics,
+        GenerateQr,
+        VerifyQr,
     )
 
 

@@ -12,14 +12,27 @@ from app.core.di import build_container
 from app.domain.errors import (
     DomainError,
     InvalidPaymentState,
+    InvalidQrPayload,
+    InvalidQrSignature,
     NotFound,
+    QrExpired,
+    QrSecretNotConfigured,
     StepUpLocked,
     UntrustedDevice,
 )
 from app.infrastructure.db.seed import init_db
-from app.presentation.api import account, agent, payments
+from app.presentation.api import account, agent, payments, qr
 
-_STATUS = {NotFound: 404, InvalidPaymentState: 409, UntrustedDevice: 403, StepUpLocked: 423}
+_STATUS = {
+    NotFound: 404,
+    InvalidPaymentState: 409,
+    UntrustedDevice: 403,
+    StepUpLocked: 423,
+    InvalidQrPayload: 400,
+    InvalidQrSignature: 400,
+    QrExpired: 410,
+    QrSecretNotConfigured: 503,
+}
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -64,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(payments.router, prefix="/api")
     app.include_router(agent.router, prefix="/api")
     app.include_router(account.router, prefix="/api")
+    app.include_router(qr.router, prefix="/api")
     setup_dishka(container, app)
     return app
 

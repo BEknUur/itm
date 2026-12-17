@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     firebase_project_id: str | None = None
     firebase_service_account_json: SecretStr | None = None
     local_demo_auth: bool = False
+    qr_secret: SecretStr | None = None
+    qr_hold_seconds: int = Field(60, ge=5, le=3600)
 
     risk_threshold: int = Field(50, ge=1, le=100)
     hold_minutes: int = Field(30, ge=30, le=120)
