@@ -8,7 +8,6 @@ import { Icon, RequestError } from '@/shared/ui'
 import { filterPayments, type StatusFilter } from '../model/filterPayments'
 
 type Props = {
-  agent: string
   payments: Payment[] | null
   error: string | null
   realtimeMode: RealtimeMode
@@ -17,7 +16,6 @@ type Props = {
 }
 
 export function PaymentsQueue({
-  agent,
   payments,
   error,
   realtimeMode,
@@ -240,7 +238,7 @@ export function PaymentsQueue({
                     {p.status === 'HELD' && (
                       <tr className="subrow subrow--decision">
                         <td colSpan={10}>
-                          <HoldDecisionForm payment={p} agent={agent} onDone={() => void reload()} />
+                          <HoldDecisionForm payment={p} onDone={() => void reload()} />
                         </td>
                       </tr>
                     )}

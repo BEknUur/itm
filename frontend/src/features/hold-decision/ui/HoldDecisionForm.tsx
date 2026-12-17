@@ -4,9 +4,9 @@ import { errorText, useI18n } from '@/shared/i18n'
 import { Icon } from '@/shared/ui'
 import { decideHold, type HoldDecision } from '../api/holdDecision'
 
-type Props = { payment: Payment; agent: string; onDone: () => void }
+type Props = { payment: Payment; onDone: () => void }
 
-export function HoldDecisionForm({ payment, agent, onDone }: Props) {
+export function HoldDecisionForm({ payment, onDone }: Props) {
   const { t } = useI18n()
   const [reason, setReason] = useState('')
   const [confirmingBlock, setConfirmingBlock] = useState(false)
@@ -14,7 +14,7 @@ export function HoldDecisionForm({ payment, agent, onDone }: Props) {
   const [busy, setBusy] = useState(false)
 
   async function decide(decision: HoldDecision) {
-    if (!reason.trim() || !agent.trim()) {
+    if (!reason.trim()) {
       setError(t('decision.required'))
       setConfirmingBlock(false)
       return
@@ -22,7 +22,7 @@ export function HoldDecisionForm({ payment, agent, onDone }: Props) {
     setBusy(true)
     setError(null)
     try {
-      await decideHold(payment.id, decision, agent.trim(), reason.trim())
+      await decideHold(payment.id, decision, reason.trim())
       setConfirmingBlock(false)
       onDone()
     } catch (e) {
@@ -33,7 +33,7 @@ export function HoldDecisionForm({ payment, agent, onDone }: Props) {
   }
 
   function handleBlockClick() {
-    if (!reason.trim() || !agent.trim()) {
+    if (!reason.trim()) {
       setError(t('decision.required'))
       return
     }

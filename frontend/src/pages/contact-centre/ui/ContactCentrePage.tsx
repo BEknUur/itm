@@ -1,14 +1,18 @@
 import { useState } from 'react'
-import { auditExportUrl } from '@/entities/audit'
-import { useI18n } from '@/shared/i18n'
+import { downloadAuditCsv } from '@/entities/audit'
+import { useAuth } from '@/shared/auth'
+import { errorText, useI18n } from '@/shared/i18n'
 import { Icon } from '@/shared/ui'
 import { NafcFeed } from '@/widgets/nafc-feed'
 import { PaymentsQueue, useOperatorPayments } from '@/widgets/payments-queue'
 
 export function ContactCentrePage() {
   const { t } = useI18n()
-  const [agent, setAgent] = useState('Dana')
+  const { user } = useAuth()
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
+  const operatorLabel = user?.email ?? user?.uid ?? 'operator'
   const {
     payments: data,
     error,
@@ -28,6 +32,18 @@ export function ContactCentrePage() {
         payment.status === 'CANCELLED' ||
         payment.status === 'EXPIRED',
     ).length ?? 0
+
+  async function handleExportCsv() {
+    setExporting(true)
+    setExportError(null)
+    try {
+      await downloadAuditCsv()
+    } catch (e) {
+      setExportError(errorText(e, t))
+    } finally {
+      setExporting(false)
+    }
+  }
 
   return (
     <div className="contact-centre-page stack">
@@ -88,17 +104,12 @@ export function ContactCentrePage() {
             <Icon name="user" />
             <span className="operator-online-dot" />
           </div>
-          <label className="operator-name-field">
+          <div className="operator-name-field">
             <span className="operator-field-label">{t('centre.agent')}</span>
-            <input
-              value={agent}
-              placeholder="e.g. Dana, Alex..."
-              className="operator-name-input"
-              onChange={(e) => setAgent(e.target.value)}
-            />
-          </label>
+            <strong className="operator-name-readonly">{operatorLabel}</strong>
+          </div>
           <span className="operator-hint-pill">
-            <Icon name="info" />
+            <Icon name="shield" />
             <span>{t('decision.agentHint')}</span>
           </span>
         </div>
@@ -112,15 +123,26 @@ export function ContactCentrePage() {
             <Icon name="activity" />
             <span>{t(soundEnabled ? 'queue.soundOn' : 'queue.soundOff')}</span>
           </button>
-          <a className="btn btn--export-csv" href={auditExportUrl} download>
-            <Icon name="download" />
+          <button
+            type="button"
+            className="btn btn--export-csv"
+            disabled={exporting}
+            onClick={() => void handleExportCsv()}
+          >
+            {exporting ? <Icon name="refresh" className="spin" /> : <Icon name="download" />}
             <span>{t('centre.export')}</span>
-          </a>
+          </button>
         </div>
       </div>
 
+      {exportError && (
+        <div className="error-alert" role="alert">
+          <Icon name="alert-triangle" />
+          <span>{exportError}</span>
+        </div>
+      )}
+
       <PaymentsQueue
-        agent={agent}
         payments={data}
         error={error}
         realtimeMode={realtimeMode}

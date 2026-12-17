@@ -5710,3 +5710,9 @@ h1, h2, h3, p {
   display: flex;
   gap: 8px;
 }
+
+.operator-name-readonly {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}

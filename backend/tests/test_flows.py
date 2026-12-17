@@ -61,13 +61,13 @@ def test_not_me_cancels_and_reports_to_nafc(client, operator_client):
 
 def test_agent_fast_release_and_double_decision_rejected(client, operator_client):
     p = confirm(client)
-    decision = {"agent": "Dana", "reason": "customer called, genuine rent payment"}
+    decision = {"reason": "customer called, genuine rent payment"}
     r = operator_client.post(f"/api/agent/holds/{p['id']}/release", json=decision)
     assert r.json()["status"] == "RELEASED"
     assert operator_client.post(f"/api/agent/holds/{p['id']}/cancel", json=decision).status_code == 409
 
     events = operator_client.get(f"/api/audit/{p['id']}").json()
-    assert events[-1]["actor"] == "agent:Dana"
+    assert events[-1]["actor"] == "agent:operator-user"
     csv = operator_client.get("/api/audit/export.csv").text
     assert csv.startswith("created_at,payment_id") and "RELEASED" in csv
 

@@ -163,10 +163,9 @@ class StepUpApproveIn(BaseModel):
 
 
 class AgentDecisionIn(BaseModel):
-    agent: str = Field(min_length=1)
     reason: str = Field(min_length=1)
 
-    @field_validator("agent", "reason")
+    @field_validator("reason")
     @classmethod
     def explicit_nonblank_text(cls, value: str) -> str:
         value = value.strip()
