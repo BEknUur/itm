@@ -1,10 +1,11 @@
 """Mobile-banking side: Confirm, hold warning, in-app step-up."""
 
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 
+from app.application.interfaces import PaymentEventBus
 from app.core.auth import require_authenticated_user
 from app.application.use_cases.payments import (
     ConfirmPayment,
@@ -21,6 +22,7 @@ from app.presentation.api.schemas import (
     StepUpApproveIn,
     WarningOut,
 )
+from app.presentation.api.sse import serialize_payment, sse_response
 
 router = APIRouter(
     route_class=DishkaRoute,
@@ -35,13 +37,43 @@ async def list_customers(uc: FromDishka[ListCustomers]):
 
 
 @router.post("/payments/confirm", response_model=PaymentOut)
-async def confirm_payment(body: ConfirmPaymentIn, uc: FromDishka[ConfirmPayment]):
-    return await uc(ConfirmPaymentCommand(**body.model_dump()))
+async def confirm_payment(
+    body: ConfirmPaymentIn,
+    identity: Annotated[dict[str, Any], Depends(require_authenticated_user)],
+    uc: FromDishka[ConfirmPayment],
+):
+    return await uc(
+        ConfirmPaymentCommand(**body.model_dump(), created_by_uid=identity.get("uid"))
+    )
 
 
 @router.get("/payments/{payment_id}", response_model=PaymentOut)
 async def get_payment(payment_id: str, uc: FromDishka[GetPayment]):
     return await uc(payment_id)
+
+
+@router.get("/payments/{payment_id}/events")
+async def stream_payment_events(
+    payment_id: str,
+    request: Request,
+    identity: Annotated[dict[str, Any], Depends(require_authenticated_user)],
+    uc: FromDishka[GetPayment],
+    bus: FromDishka[PaymentEventBus],
+):
+    payment = await uc(payment_id)
+    if (
+        payment.created_by_uid is not None
+        and identity.get("role") != "operator"
+        and identity.get("uid") != payment.created_by_uid
+    ):
+        raise HTTPException(status_code=403, detail="Access denied for this payment")
+    return sse_response(
+        request=request,
+        bus=bus,
+        heartbeat_seconds=request.app.state.settings.sse_heartbeat_seconds,
+        initial_event=("snapshot", {"event": "snapshot", "payment": serialize_payment(payment)}),
+        predicate=lambda ev: ev.payment.id == payment_id,
+    )
 
 
 @router.get("/payments/{payment_id}/warning", response_model=WarningOut)

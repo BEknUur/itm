@@ -39,6 +39,7 @@ class PaymentModel(Base):
     purpose: Mapped[str | None] = mapped_column(String, nullable=True)
     amount_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+    created_by_uid: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
 class AuditEventModel(Base):

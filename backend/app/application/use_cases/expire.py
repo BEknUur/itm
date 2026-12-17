@@ -2,17 +2,28 @@
 
 from datetime import UTC, datetime
 
-from app.application.interfaces import AuditLog, PaymentRepository, TransactionManager
+from app.application.interfaces import (
+    AuditLog,
+    PaymentEvent,
+    PaymentEventBus,
+    PaymentRepository,
+    TransactionManager,
+)
 from app.domain.entities import AuditEvent, Payment
 
 
 class ExpireDuePayments:
     def __init__(
-        self, payments: PaymentRepository, audit: AuditLog, tx: TransactionManager
+        self,
+        payments: PaymentRepository,
+        audit: AuditLog,
+        tx: TransactionManager,
+        events: PaymentEventBus,
     ) -> None:
         self._payments = payments
         self._audit = audit
         self._tx = tx
+        self._events = events
 
     async def __call__(self, now: datetime | None = None, limit: int = 100) -> list[Payment]:
         current = now or datetime.now(UTC)
@@ -27,6 +38,8 @@ class ExpireDuePayments:
                 AuditEvent(payment.id, "EXPIRED", "safestep", {"reason": "hold timeout"})
             )
         await self._tx.commit()
+        for payment in due:
+            await self._events.publish(PaymentEvent("expired", payment))
         return due
 
     async def expire_one(
@@ -43,4 +56,5 @@ class ExpireDuePayments:
             AuditEvent(payment.id, "EXPIRED", "safestep", {"reason": "hold timeout"})
         )
         await self._tx.commit()
+        await self._events.publish(PaymentEvent("expired", payment))
         return payment

@@ -1,6 +1,8 @@
 """Ports the use cases depend on. Infrastructure provides the implementations."""
 
-from datetime import datetime
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Protocol
 
 from app.domain.entities import AuditEvent, Customer, Incident, Payment, PaymentStatus
@@ -36,3 +38,19 @@ class IncidentGateway(Protocol):
 
 class TransactionManager(Protocol):
     async def commit(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class PaymentEvent:
+    event_type: str  # created | held | released | cancelled | expired
+    payment: Payment
+    occurred_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+class PaymentSubscription(Protocol):
+    async def next_event(self, timeout: float | None = None) -> PaymentEvent | None: ...
+
+
+class PaymentEventBus(Protocol):
+    async def publish(self, event: PaymentEvent) -> None: ...
+    def subscribe(self) -> AbstractAsyncContextManager[PaymentSubscription]: ...

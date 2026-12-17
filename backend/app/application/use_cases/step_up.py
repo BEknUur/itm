@@ -4,6 +4,8 @@ from app.application.common import HoldPolicy, HoldResolver, get_payment_for_upd
 from app.application.interfaces import (
     AuditLog,
     CustomerRepository,
+    PaymentEvent,
+    PaymentEventBus,
     PaymentRepository,
     TransactionManager,
 )
@@ -20,6 +22,7 @@ class ApproveStepUp:
         resolver: HoldResolver,
         policy: HoldPolicy,
         tx: TransactionManager,
+        events: PaymentEventBus,
     ) -> None:
         self._payments = payments
         self._customers = customers
@@ -27,6 +30,7 @@ class ApproveStepUp:
         self._resolver = resolver
         self._policy = policy
         self._tx = tx
+        self._events = events
 
     async def __call__(self, payment_id: str, device_id: str) -> Payment:
         payment = await get_payment_for_update_or_raise(self._payments, payment_id)
@@ -52,6 +56,7 @@ class ApproveStepUp:
 
         await self._resolver.release(payment, actor, "step-up approved on trusted device")
         await self._tx.commit()
+        await self._events.publish(PaymentEvent("released", payment))
         return payment
 
 
@@ -59,11 +64,16 @@ class DenyStepUp:
     """Customer taps "It's not me" — the hold caught a fraud attempt."""
 
     def __init__(
-        self, payments: PaymentRepository, resolver: HoldResolver, tx: TransactionManager
+        self,
+        payments: PaymentRepository,
+        resolver: HoldResolver,
+        tx: TransactionManager,
+        events: PaymentEventBus,
     ) -> None:
         self._payments = payments
         self._resolver = resolver
         self._tx = tx
+        self._events = events
 
     async def __call__(self, payment_id: str) -> Payment:
         payment = await get_payment_for_update_or_raise(self._payments, payment_id)
@@ -71,4 +81,5 @@ class DenyStepUp:
             payment, f"customer:{payment.customer_id}", "customer denied payment in app"
         )
         await self._tx.commit()
+        await self._events.publish(PaymentEvent("cancelled", payment))
         return payment

@@ -48,6 +48,7 @@ async def init_db(engine: AsyncEngine) -> None:
             "ALTER TABLE payments ADD COLUMN IF NOT EXISTS purpose VARCHAR",
             "ALTER TABLE payments ADD COLUMN IF NOT EXISTS amount_minor BIGINT",
             "ALTER TABLE payments ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE payments ADD COLUMN IF NOT EXISTS created_by_uid VARCHAR",
             "CREATE INDEX IF NOT EXISTS ix_payments_qr_id ON payments (qr_id)",
         ):
             await conn.execute(text(stmt))

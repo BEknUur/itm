@@ -17,6 +17,7 @@ from app.application.interfaces import (
     AuditLog,
     CustomerRepository,
     IncidentGateway,
+    PaymentEventBus,
     PaymentRepository,
     TransactionManager,
 )
@@ -49,6 +50,7 @@ from app.infrastructure.db.repositories import (
     SqlPaymentRepository,
     SqlTransactionManager,
 )
+from app.infrastructure.realtime.event_bus import InMemoryPaymentEventBus
 
 
 class InfrastructureProvider(Provider):
@@ -76,6 +78,10 @@ class InfrastructureProvider(Provider):
     audit = provide(SqlAuditLog, scope=Scope.REQUEST, provides=AuditLog)
     gateway = provide(OutboxIncidentGateway, scope=Scope.REQUEST, provides=IncidentGateway)
     tx = provide(SqlTransactionManager, scope=Scope.REQUEST, provides=TransactionManager)
+
+    @provide(scope=Scope.APP)
+    def event_bus(self) -> PaymentEventBus:
+        return InMemoryPaymentEventBus()
 
 
 class DomainProvider(Provider):

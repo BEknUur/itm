@@ -60,6 +60,7 @@ class Payment:
     purpose: str | None = None
     amount_minor: int | None = None
     version: int = 1
+    created_by_uid: str | None = None
 
     def __post_init__(self) -> None:
         self.status = PaymentStatus(self.status)

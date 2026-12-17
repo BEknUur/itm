@@ -9,6 +9,8 @@ from app.application.common import HoldPolicy, get_payment_or_raise
 from app.application.interfaces import (
     AuditLog,
     CustomerRepository,
+    PaymentEvent,
+    PaymentEventBus,
     PaymentRepository,
     TransactionManager,
 )
@@ -29,6 +31,7 @@ class ConfirmPaymentCommand:
     failed_otp: int = 0
     qr_text: str | None = None
     qr_payload: dict[str, Any] | None = None
+    created_by_uid: str | None = None
 
 
 class ConfirmPayment:
@@ -41,6 +44,7 @@ class ConfirmPayment:
         policy: HoldPolicy,
         tx: TransactionManager,
         qr_service: QrService,
+        events: PaymentEventBus,
     ) -> None:
         self._customers = customers
         self._payments = payments
@@ -49,6 +53,7 @@ class ConfirmPayment:
         self._policy = policy
         self._tx = tx
         self._qr = qr_service
+        self._events = events
 
     async def __call__(self, cmd: ConfirmPaymentCommand) -> Payment:
         customer = await self._customers.get(cmd.customer_id)
@@ -103,6 +108,7 @@ class ConfirmPayment:
             qr_id=qr_id,
             purpose=purpose,
             amount_minor=amount_minor,
+            created_by_uid=cmd.created_by_uid,
         )
         if is_qr:
             # QR transfers always enter HELD immediately for operator/step-up review.
@@ -137,6 +143,9 @@ class ConfirmPayment:
             )
         )
         await self._tx.commit()
+        await self._events.publish(PaymentEvent("created", payment))
+        if payment.status is PaymentStatus.HELD:
+            await self._events.publish(PaymentEvent("held", payment))
         return payment
 
 

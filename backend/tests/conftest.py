@@ -38,6 +38,8 @@ def client():
     def test_token_verifier(token: str, _: Settings):
         if token == "operator-token":
             return {"uid": "operator-user", "role": "operator"}
+        if token == "other-token":
+            return {"uid": "other-user", "role": "customer"}
         if token == "test-token":
             return {"uid": "test-user", "role": "customer"}
         raise auth.InvalidIdTokenError("Invalid test token")
