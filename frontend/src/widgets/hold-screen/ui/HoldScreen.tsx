@@ -3,12 +3,16 @@ import { fetchWarning, HoldTimer, type HoldWarning, type Lang, type Payment } fr
 import { LanguageSwitcher } from '@/features/select-language'
 import { StepUpActions } from '@/features/step-up'
 import { useI18n } from '@/shared/i18n'
-import { formatMoney } from '@/shared/lib'
+import { formatMoney, type RealtimeMode } from '@/shared/lib'
 import { Icon, RequestError } from '@/shared/ui'
 
-type Props = { payment: Payment; onChange: (payment: Payment) => void }
+type Props = {
+  payment: Payment
+  realtimeMode?: RealtimeMode
+  onChange: (payment: Payment) => void
+}
 
-export function HoldScreen({ payment, onChange }: Props) {
+export function HoldScreen({ payment, realtimeMode = 'sse', onChange }: Props) {
   const { t } = useI18n()
   const [lang, setLang] = useState<Lang>()
   const [warning, setWarning] = useState<HoldWarning | null>(null)
@@ -59,33 +63,42 @@ export function HoldScreen({ payment, onChange }: Props) {
     )
   }
 
+  const isQr = payment.source === 'qr'
+
   return (
     <div className="hold-container" lang={warning.language}>
       <div className="hold-topbar">
         <div className="hold-status-pill">
           <span className="hold-status-pill__beacon" />
-          <span>PAUSE ACTIVE · RISK INTERVENTION</span>
+          <span>{isQr ? t('qr.checkingBadge') : 'PAUSE ACTIVE · RISK INTERVENTION'}</span>
         </div>
-        <LanguageSwitcher
-          value={warning.language}
-          onChange={(next) => {
-            if (next !== warning.language) reloadWarning(next)
-          }}
-        />
+        <span className={`sse-status-pill sse-status-pill--${realtimeMode}`}>
+          {t(realtimeMode === 'sse' ? 'qr.liveSse' : 'qr.livePolling')}
+        </span>
       </div>
+
+      <LanguageSwitcher
+        value={warning.language}
+        onChange={(next) => {
+          if (next !== warning.language) reloadWarning(next)
+        }}
+      />
 
       <div className="hold-hero-alert">
         <div className="hold-alert-emblem">
-          <Icon name="shield" />
+          <Icon name={isQr ? 'qr-code' : 'shield'} />
           <span className="hold-alert-emblem__subicon">⏸</span>
         </div>
         <div className="hold-hero-text">
-          <h2>{warning.title}</h2>
+          <h2>{isQr ? t('qr.checkingTitle') : warning.title}</h2>
           <div className="hold-amount-badge">
             <span className="hold-amount-badge__num">{formatMoney(payment.amount)}</span>
             <span className="hold-amount-badge__arrow">→</span>
             <span className="hold-amount-badge__payee">{payment.payee}</span>
           </div>
+          {isQr && payment.purpose && (
+            <p className="muted qr-hold-purpose">{payment.purpose}</p>
+          )}
         </div>
       </div>
 
@@ -97,7 +110,7 @@ export function HoldScreen({ payment, onChange }: Props) {
       </div>
 
       <div className="hold-body-card">
-        <p className="hold-body-lead">{warning.body}</p>
+        <p className="hold-body-lead">{isQr ? t('qr.checkingText') : warning.body}</p>
 
         {warning.reasons.length > 0 && (
           <div className="hold-reasons-block">

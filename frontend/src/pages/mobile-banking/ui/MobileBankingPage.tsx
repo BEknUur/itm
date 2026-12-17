@@ -2,13 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchCustomers } from '@/entities/customer'
 import { fetchPayment, ScoreMeter, SignalChips, type Payment, type PaymentStatus } from '@/entities/payment'
 import { TransferForm } from '@/features/confirm-payment'
+import { QrTransferPanel } from '@/features/qr-transfer'
 import { HoldScreen } from '@/widgets/hold-screen'
 import { useI18n } from '@/shared/i18n'
 import { ApiError } from '@/shared/api'
-import { formatMoney, usePolling } from '@/shared/lib'
+import { formatMoney, usePolling, useSseWithFallback } from '@/shared/lib'
 import { Icon, RequestError } from '@/shared/ui'
 
 type Outcome = Exclude<PaymentStatus, 'HELD'>
+type TransferMode = 'transfer' | 'qr'
 function savedId(key: string) {
   try {
     return sessionStorage.getItem(key)
@@ -31,7 +33,7 @@ export function MobileBankingPage({ demo = false, onPaymentChange }: Props) {
   const [restoreError, setRestoreError] = useState(false)
   const [stale, setStale] = useState(false)
   const [retry, setRetry] = useState(0)
-  const [pollError, setPollError] = useState(false)
+  const [mode, setMode] = useState<TransferMode>('transfer')
   const changePayment = useCallback((value: Payment | null) => {
     setPayment(value)
     onPaymentChange?.(value)
@@ -84,28 +86,24 @@ export function MobileBankingPage({ demo = false, onPaymentChange }: Props) {
     }
   }, [payment, restoreId, storageKey])
 
-  useEffect(() => {
-    if (payment?.status !== 'HELD') return
-    let alive = true
-    const id = setInterval(
-      () =>
-        fetchPayment(payment.id).then(
-          (value) => {
-            if (!alive) return
-            changePayment(value)
-            setPollError(false)
-          },
-          () => {
-            if (alive) setPollError(true)
-          }
-        ),
-      2000
-    )
-    return () => {
-      alive = false
-      clearInterval(id)
-    }
-  }, [payment?.id, payment?.status, changePayment])
+  const { mode: realtimeMode, error: pollError } = useSseWithFallback({
+    path: payment?.id ? `/payments/${payment.id}/events` : null,
+    enabled: payment?.status === 'HELD',
+    onEvent: (_event, data) => {
+      if (data && typeof data === 'object' && 'payment' in data) {
+        const next = (data as { payment?: Payment }).payment
+        if (next && next.id === payment?.id) {
+          changePayment(next)
+        }
+      }
+    },
+    poll: async () => {
+      if (!payment?.id) return
+      const fresh = await fetchPayment(payment.id)
+      changePayment(fresh)
+    },
+    pollIntervalMs: 2000,
+  })
 
   const outcome: Outcome | null = payment && payment.status !== 'HELD' ? payment.status : null
 
@@ -188,30 +186,72 @@ export function MobileBankingPage({ demo = false, onPaymentChange }: Props) {
                 <p className="phone-empty-state">{t('client.noCustomers')}</p>
               )}
               {!payment && customers && customers.length > 0 && (
-                <TransferForm
-                  customers={customers}
-                  demo={demo}
-                  onConfirmed={(value) => {
-                    setStale(false)
-                    changePayment(value)
-                  }}
-                />
+                <>
+                  <div className="qr-mode-tabs" role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === 'transfer'}
+                      className={`qr-mode-tab ${mode === 'transfer' ? 'qr-mode-tab--active' : ''}`}
+                      onClick={() => setMode('transfer')}
+                    >
+                      <Icon name="transfer" />
+                      <span>{t('qr.mode.transfer')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === 'qr'}
+                      className={`qr-mode-tab ${mode === 'qr' ? 'qr-mode-tab--active' : ''}`}
+                      onClick={() => setMode('qr')}
+                    >
+                      <Icon name="qr-code" />
+                      <span>{t('qr.mode.qr')}</span>
+                    </button>
+                  </div>
+
+                  {mode === 'transfer' ? (
+                    <TransferForm
+                      customers={customers}
+                      demo={demo}
+                      onConfirmed={(value) => {
+                        setStale(false)
+                        changePayment(value)
+                      }}
+                    />
+                  ) : (
+                    <QrTransferPanel
+                      customers={customers}
+                      demo={demo}
+                      onConfirmed={(value) => {
+                        setStale(false)
+                        changePayment(value)
+                      }}
+                    />
+                  )}
+                </>
               )}
               {payment?.status === 'HELD' && (
                 <HoldScreen
                   key={payment.id}
                   payment={payment}
-                  onChange={(value) => {
-                    setPollError(false)
-                    changePayment(value)
-                  }}
+                  realtimeMode={realtimeMode}
+                  onChange={changePayment}
                 />
               )}
               {outcome && payment && (
                 <div className={`outcome-card outcome-card--${payment.status.toLowerCase()} stack`}>
                   <div className="outcome-card__glow" />
                   <div className="outcome-card__emblem">
-                    <Icon name={outcome === 'CANCELLED' ? 'alert-triangle' : 'check-circle'} />
+                    <Icon
+                      name={
+                        outcome === 'CANCELLED'
+                          ? 'alert-triangle'
+                          : outcome === 'EXPIRED'
+                            ? 'clock'
+                            : 'check-circle'
+                      }
+                    />
                   </div>
                   <h2 className="outcome-card__title">{t(`outcome.${outcome}.title`)}</h2>
                   <div className="outcome-card__details">

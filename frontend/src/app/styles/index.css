@@ -5383,3 +5383,232 @@ h1, h2, h3, p {
     display: none;
   }
 }
+
+/* ==========================================================================
+   QR TRANSFERS, SSE STATUS & EXPIRED OUTCOME
+   ========================================================================== */
+.qr-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.qr-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 4px);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.qr-mode-tab .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.qr-mode-tab--active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.qr-scanner-box,
+.qr-preview-card {
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.qr-actions-row,
+.qr-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.qr-actions-row .btn,
+.qr-confirm-actions .btn {
+  flex: 1 1 140px;
+  justify-content: center;
+}
+
+.qr-video-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.qr-video {
+  width: 100%;
+  max-height: 240px;
+  border-radius: var(--radius-md);
+  background: #000;
+  object-fit: cover;
+}
+
+.qr-camera-hint {
+  font-size: 12px;
+  text-align: center;
+}
+
+.qr-demo-box {
+  border-top: 1px dashed var(--border);
+  padding-top: 12px;
+}
+
+.qr-demo-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.qr-demo-toggle .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.qr-demo-body {
+  margin-top: 10px;
+}
+
+.qr-demo-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.qr-demo-img {
+  width: 160px;
+  height: 160px;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px;
+}
+
+.qr-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  color: var(--ok);
+}
+
+.qr-verified-badge .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.qr-details-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.qr-details-list div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.qr-details-list dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.qr-details-list dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.qr-hold-purpose {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.sse-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.sse-status-pill--sse {
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  color: var(--ok);
+}
+
+.sse-status-pill--polling {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn);
+}
+
+.outcome-card--expired .outcome-card__glow {
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.outcome-card--expired .outcome-card__emblem {
+  background: var(--warn-bg);
+  border: 2px solid var(--warn-border);
+  color: var(--warn);
+}
+
+.badge--expired {
+  background: rgba(148, 163, 184, 0.15);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: var(--text-muted);
+}
+
+.badge--expired .badge__dot {
+  background: var(--text-muted);
+}
+
+.client-history__status--expired {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
