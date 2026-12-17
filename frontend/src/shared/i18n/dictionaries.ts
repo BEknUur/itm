@@ -137,8 +137,8 @@ const ru = {
   'stepUp.push': 'Push-запрос на {device}. Подтвердить может только доверенный телефон владельца.',
 
   'decision.reason': 'Укажите причину решения',
-  'decision.release': 'Отпустить платёж',
-  'decision.cancel': 'Отменить как мошенничество',
+  'decision.release': 'Освободить',
+  'decision.cancel': 'Заблокировать',
   'decision.defaultRelease': 'клиент подтвердил по телефону, платёж настоящий',
   'decision.defaultCancel': 'подтверждённое мошенничество',
 
@@ -326,8 +326,8 @@ const kk: Record<Key, string> = {
   'stepUp.push': '{device} құрылғысына push-сұрау. Тек иесінің сенімді телефоны раста алады.',
 
   'decision.reason': 'Шешім себебін көрсетіңіз',
-  'decision.release': 'Төлемді босату',
-  'decision.cancel': 'Алаяқтық деп тоқтату',
+  'decision.release': 'Босату',
+  'decision.cancel': 'Бұғаттау',
   'decision.defaultRelease': 'клиент телефон арқылы растады, төлем нақты',
   'decision.defaultCancel': 'расталған алаяқтық',
 
@@ -512,8 +512,8 @@ const uz: Record<Key, string> = {
   'stepUp.push': '{device} qurilmasiga push-so‘rov. Faqat egasining ishonchli telefoni tasdiqlay oladi.',
 
   'decision.reason': 'Qaror sababini kiriting',
-  'decision.release': 'To‘lovni qo‘yib yuborish',
-  'decision.cancel': 'Firibgarlik sifatida bloklash',
+  'decision.release': 'Qo‘yib yuborish',
+  'decision.cancel': 'Bloklash',
   'decision.defaultRelease': 'mijoz telefon orqali tasdiqladi, to‘lov haqiqiy',
   'decision.defaultCancel': 'tasdiqlangan firibgarlik',
 
@@ -698,8 +698,8 @@ const ky: Record<Key, string> = {
   'stepUp.push': '{device} түзмөгүнө push-сурам. Ээсинин ишенимдүү телефону гана ырастай алат.',
 
   'decision.reason': 'Чечим себебин көрсөтүңүз',
-  'decision.release': 'Төлөмдү бошотуу',
-  'decision.cancel': 'Алдамчылык катары бөгөттөө',
+  'decision.release': 'Бошотуу',
+  'decision.cancel': 'Бөгөттөө',
   'decision.defaultRelease': 'кардар телефон аркылуу ырастады, төлөм чыныгы',
   'decision.defaultCancel': 'ырасталган алдамчылык',
 

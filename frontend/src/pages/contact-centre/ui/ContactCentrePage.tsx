@@ -1,24 +1,53 @@
 import { useState } from 'react'
 import { auditExportUrl } from '@/entities/audit'
-import { fetchPayments } from '@/entities/payment'
 import { useI18n } from '@/shared/i18n'
-import { usePolling } from '@/shared/lib'
 import { Icon } from '@/shared/ui'
 import { NafcFeed } from '@/widgets/nafc-feed'
-import { PaymentsQueue } from '@/widgets/payments-queue'
+import { PaymentsQueue, useOperatorPayments } from '@/widgets/payments-queue'
 
 export function ContactCentrePage() {
   const { t } = useI18n()
   const [agent, setAgent] = useState('Dana')
-  const { data } = usePolling(fetchPayments)
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const {
+    payments: data,
+    error,
+    realtimeMode,
+    highlightedIds,
+    newHeldAlert,
+    dismissNewHeldAlert,
+    reload,
+  } = useOperatorPayments(soundEnabled)
 
   const total = data?.length ?? 0
   const held = data?.filter((payment) => payment.status === 'HELD').length ?? 0
   const resolved =
-    data?.filter((payment) => payment.status === 'RELEASED' || payment.status === 'CANCELLED').length ?? 0
+    data?.filter(
+      (payment) =>
+        payment.status === 'RELEASED' ||
+        payment.status === 'CANCELLED' ||
+        payment.status === 'EXPIRED',
+    ).length ?? 0
 
   return (
     <div className="contact-centre-page stack">
+      {newHeldAlert && (
+        <div className="operator-new-held-alert" role="status">
+          <div className="operator-new-held-alert__content">
+            <span className="live-pulse" />
+            <Icon name="alert-triangle" />
+            <span>{t('queue.newHeldAlert')}</span>
+          </div>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={dismissNewHeldAlert}
+          >
+            <Icon name="x" />
+          </button>
+        </div>
+      )}
+
       {data && (
         <div className="operator-kpi-grid">
           <div className="operator-kpi-card operator-kpi-card--total">
@@ -74,13 +103,30 @@ export function ContactCentrePage() {
           </span>
         </div>
 
-        <a className="btn btn--export-csv" href={auditExportUrl} download>
-          <Icon name="download" />
-          <span>{t('centre.export')}</span>
-        </a>
+        <div className="operator-toolbar-actions">
+          <button
+            type="button"
+            className={`btn btn--sm btn--sound-toggle ${soundEnabled ? 'btn--sound-on' : 'btn--ghost'}`}
+            onClick={() => setSoundEnabled((prev) => !prev)}
+          >
+            <Icon name="activity" />
+            <span>{t(soundEnabled ? 'queue.soundOn' : 'queue.soundOff')}</span>
+          </button>
+          <a className="btn btn--export-csv" href={auditExportUrl} download>
+            <Icon name="download" />
+            <span>{t('centre.export')}</span>
+          </a>
+        </div>
       </div>
 
-      <PaymentsQueue agent={agent} />
+      <PaymentsQueue
+        agent={agent}
+        payments={data}
+        error={error}
+        realtimeMode={realtimeMode}
+        highlightedIds={highlightedIds}
+        reload={reload}
+      />
       <NafcFeed />
     </div>
   )

@@ -5612,3 +5612,101 @@ h1, h2, h3, p {
   background: var(--warn-bg);
   color: var(--warn);
 }
+
+/* Operator live alerts, source pills & block confirmation */
+.operator-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn--sound-on {
+  background: rgba(0, 245, 160, 0.12);
+  border: 1px solid var(--ok-border);
+  color: var(--ok);
+}
+
+.operator-new-held-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.operator-new-held-alert__content {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-row--new-held {
+  animation: newHeldPulse 1.4s ease-in-out 3;
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+@keyframes newHeldPulse {
+  0%, 100% {
+    background: rgba(245, 158, 11, 0.08);
+  }
+  50% {
+    background: rgba(245, 158, 11, 0.22);
+  }
+}
+
+.source-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.source-pill--qr {
+  background: rgba(0, 210, 255, 0.12);
+  border: 1px solid rgba(0, 210, 255, 0.3);
+  color: var(--cyan);
+}
+
+.source-pill--transfer {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.decision-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.decision-confirm-bar__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.decision-confirm-bar__actions {
+  display: flex;
+  gap: 8px;
+}

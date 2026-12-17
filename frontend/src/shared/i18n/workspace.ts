@@ -116,6 +116,15 @@ export const workspaceRu = {
   'qr.liveSse': 'Live (SSE)',
   'qr.livePolling': 'Автообновление (polling)',
   'client.dashboard.expired': 'Проверка не завершена',
+  'decision.confirmBlock': 'Заблокировать этот перевод? Клиент сразу получит уведомление.',
+  'decision.confirmBlockBtn': 'Да, заблокировать',
+  'decision.cancelConfirm': 'Отмена',
+  'queue.soundOn': 'Звук уведомлений вкл.',
+  'queue.soundOff': 'Звук выкл.',
+  'queue.newHeldAlert': 'Поступил новый платёж на проверку',
+  'queue.col.source': 'Источник',
+  'queue.source.qr': 'QR',
+  'queue.source.transfer': 'P2P',
 } as const
 
 export const workspaceKk: Record<keyof typeof workspaceRu, string> = {
@@ -236,6 +245,15 @@ export const workspaceKk: Record<keyof typeof workspaceRu, string> = {
   'qr.liveSse': 'Live (SSE)',
   'qr.livePolling': 'Автожаңарту (polling)',
   'client.dashboard.expired': 'Тексеру аяқталмады',
+  'decision.confirmBlock': 'Бұл аударымды бұғаттау керек пе? Клиент бірден хабарлама алады.',
+  'decision.confirmBlockBtn': 'Иә, бұғаттау',
+  'decision.cancelConfirm': 'Бас тарту',
+  'queue.soundOn': 'Дыбысты хабарлау қосулы',
+  'queue.soundOff': 'Дыбыс өшірулі',
+  'queue.newHeldAlert': 'Тексеруге жаңа төлем түсті',
+  'queue.col.source': 'Дереккөз',
+  'queue.source.qr': 'QR',
+  'queue.source.transfer': 'P2P',
 }
 
 export const workspaceUz: Record<keyof typeof workspaceRu, string> = {
@@ -356,6 +374,15 @@ export const workspaceUz: Record<keyof typeof workspaceRu, string> = {
   'qr.liveSse': 'Live (SSE)',
   'qr.livePolling': 'Avtoyangilash (polling)',
   'client.dashboard.expired': 'Tekshiruv yakunlanmadi',
+  'decision.confirmBlock': 'Ushbu o‘tkazmani bloklaysizmi? Mijoz darhol bildirishnoma oladi.',
+  'decision.confirmBlockBtn': 'Ha, bloklash',
+  'decision.cancelConfirm': 'Bekor qilish',
+  'queue.soundOn': 'Ovozli ogohlantirish yoqilgan',
+  'queue.soundOff': 'Ovoz o‘chirilgan',
+  'queue.newHeldAlert': 'Tekshiruvga yangi to‘lov keldi',
+  'queue.col.source': 'Manba',
+  'queue.source.qr': 'QR',
+  'queue.source.transfer': 'P2P',
 }
 
 export const workspaceKy: Record<keyof typeof workspaceRu, string> = {
@@ -476,4 +503,13 @@ export const workspaceKy: Record<keyof typeof workspaceRu, string> = {
   'qr.liveSse': 'Live (SSE)',
   'qr.livePolling': 'Автожаңыртуу (polling)',
   'client.dashboard.expired': 'Текшерүү аяктаган жок',
+  'decision.confirmBlock': 'Бул которууну бөгөттөйсүзбү? Кардар дароо билдирүү алат.',
+  'decision.confirmBlockBtn': 'Ооба, бөгөттөө',
+  'decision.cancelConfirm': 'Жокко чыгаруу',
+  'queue.soundOn': 'Үн билдирүүсү күйүк',
+  'queue.soundOff': 'Үн өчүк',
+  'queue.newHeldAlert': 'Текшерүүгө жаңы төлөм келди',
+  'queue.col.source': 'Булак',
+  'queue.source.qr': 'QR',
+  'queue.source.transfer': 'P2P',
 }

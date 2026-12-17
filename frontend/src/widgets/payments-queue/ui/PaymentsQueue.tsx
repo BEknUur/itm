@@ -1,15 +1,30 @@
 import { Fragment, useState } from 'react'
 import { AuditTimeline } from '@/entities/audit'
-import { fetchPayments, HoldTimer, ScoreMeter, SignalChips, StatusBadge } from '@/entities/payment'
+import { HoldTimer, ScoreMeter, SignalChips, StatusBadge, type Payment } from '@/entities/payment'
 import { HoldDecisionForm } from '@/features/hold-decision'
 import { useI18n } from '@/shared/i18n'
-import { formatMoney, formatTime, usePolling } from '@/shared/lib'
+import { formatMoney, formatTime, type RealtimeMode } from '@/shared/lib'
 import { Icon, RequestError } from '@/shared/ui'
 import { filterPayments, type StatusFilter } from '../model/filterPayments'
 
-export function PaymentsQueue({ agent }: { agent: string }) {
+type Props = {
+  agent: string
+  payments: Payment[] | null
+  error: string | null
+  realtimeMode: RealtimeMode
+  highlightedIds: Record<string, true>
+  reload: () => Promise<void>
+}
+
+export function PaymentsQueue({
+  agent,
+  payments,
+  error,
+  realtimeMode,
+  highlightedIds,
+  reload,
+}: Props) {
   const { t } = useI18n()
-  const { data: payments, error, reload } = usePolling(fetchPayments)
   const [openId, setOpenId] = useState<string | null>(null)
   const [status, setStatus] = useState<StatusFilter>('HELD')
   const [query, setQuery] = useState('')
@@ -33,6 +48,9 @@ export function PaymentsQueue({ agent }: { agent: string }) {
                   {rows.length} {rows.length === 1 ? 'record' : 'records'}
                 </span>
               )}
+              <span className={`sse-status-pill sse-status-pill--${realtimeMode}`}>
+                {t(realtimeMode === 'sse' ? 'qr.liveSse' : 'qr.livePolling')}
+              </span>
             </div>
             <p className="muted queue-card__subtitle">{t('queue.scope')}</p>
           </div>
@@ -91,7 +109,7 @@ export function PaymentsQueue({ agent }: { agent: string }) {
               onChange={(event) => setStatus(event.target.value as StatusFilter)}
             >
               <option value="ALL">{t('queue.all')}</option>
-              {(['HELD', 'SENT', 'RELEASED', 'CANCELLED'] as const).map((value) => (
+              {(['HELD', 'SENT', 'RELEASED', 'CANCELLED', 'EXPIRED'] as const).map((value) => (
                 <option key={value} value={value}>
                   {t(`status.${value}`)}
                 </option>
@@ -150,6 +168,7 @@ export function PaymentsQueue({ agent }: { agent: string }) {
             <thead>
               <tr>
                 <th>{t('queue.col.time')}</th>
+                <th>{t('queue.col.source')}</th>
                 <th>{t('queue.col.customer')}</th>
                 <th>{t('queue.col.payee')}</th>
                 <th className="num">{t('queue.col.amount')}</th>
@@ -164,12 +183,21 @@ export function PaymentsQueue({ agent }: { agent: string }) {
               {rows.map((p) => {
                 const isHeld = p.status === 'HELD'
                 const isExpanded = openId === p.id
+                const isHighlighted = Boolean(highlightedIds[p.id])
+                const isQr = p.source === 'qr'
 
                 return (
                   <Fragment key={p.id}>
-                    <tr className={`table-row ${isHeld ? 'table-row--held' : ''} ${isExpanded ? 'table-row--expanded' : ''}`}>
+                    <tr
+                      className={`table-row ${isHeld ? 'table-row--held' : ''} ${isExpanded ? 'table-row--expanded' : ''} ${isHighlighted ? 'table-row--new-held' : ''}`}
+                    >
                       <td className="cell-time">
                         <time>{formatTime(p.created_at)}</time>
+                      </td>
+                      <td className="cell-source">
+                        <span className={`source-pill ${isQr ? 'source-pill--qr' : 'source-pill--transfer'}`}>
+                          {t(isQr ? 'queue.source.qr' : 'queue.source.transfer')}
+                        </span>
                       </td>
                       <td className="cell-customer">
                         <div className="customer-cell">
@@ -211,15 +239,15 @@ export function PaymentsQueue({ agent }: { agent: string }) {
 
                     {p.status === 'HELD' && (
                       <tr className="subrow subrow--decision">
-                        <td colSpan={9}>
-                          <HoldDecisionForm payment={p} agent={agent} onDone={reload} />
+                        <td colSpan={10}>
+                          <HoldDecisionForm payment={p} agent={agent} onDone={() => void reload()} />
                         </td>
                       </tr>
                     )}
 
                     {openId === p.id && (
                       <tr className="subrow subrow--audit">
-                        <td colSpan={9}>
+                        <td colSpan={10}>
                           <AuditTimeline paymentId={p.id} />
                         </td>
                       </tr>
