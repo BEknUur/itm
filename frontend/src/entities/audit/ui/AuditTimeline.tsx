@@ -35,8 +35,11 @@ export function AuditTimeline({ paymentId }: { paymentId: string }) {
       </div>
       <ol className="audit-timeline">
         {events.map((e) => {
-          const isSystem = e.actor.toLowerCase().includes('system') || e.actor.toLowerCase().includes('engine')
-          const isOperator = !isSystem && e.actor !== 'client'
+          const actor = e.actor.toLowerCase()
+          const isSystem =
+            actor === 'safestep' || actor.includes('system') || actor.includes('engine')
+          const isOperator =
+            !isSystem && (actor.startsWith('agent:') || actor.startsWith('operator:'))
 
           return (
             <li key={e.id} className="audit-item">

@@ -2,10 +2,13 @@
 
 from typing import Annotated
 
+from typing import Annotated, Any
+
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 
+from app.application.interfaces import PaymentEventBus
 from app.core.auth import require_operator
 from app.application.use_cases.audit import ExportAuditCsv, GetAuditTrail, ListIncidents
 from app.application.use_cases.analytics import GetOperationsAnalytics
@@ -18,6 +21,7 @@ from app.presentation.api.schemas import (
     OperationsAnalyticsOut,
     PaymentOut,
 )
+from app.presentation.api.sse import sse_response
 
 router = APIRouter(
     route_class=DishkaRoute,
@@ -53,14 +57,45 @@ async def list_payments(uc: FromDishka[ListPayments]):
     return await uc()
 
 
+@router.get("/agent/events")
+async def stream_operator_events(
+    request: Request,
+    bus: FromDishka[PaymentEventBus],
+):
+    return sse_response(
+        request=request,
+        bus=bus,
+        heartbeat_seconds=request.app.state.settings.sse_heartbeat_seconds,
+        initial_event=("ready", {"event": "ready"}),
+    )
+
+
+def _operator_actor(identity: dict[str, Any]) -> str:
+    for key in ("email", "name", "uid"):
+        value = identity.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return "operator"
+
+
 @router.post("/agent/holds/{payment_id}/release", response_model=PaymentOut)
-async def release_hold(payment_id: str, body: AgentDecisionIn, uc: FromDishka[ReleaseHold]):
-    return await uc(payment_id, body.agent, body.reason)
+async def release_hold(
+    payment_id: str,
+    body: AgentDecisionIn,
+    identity: Annotated[dict[str, Any], Depends(require_operator)],
+    uc: FromDishka[ReleaseHold],
+):
+    return await uc(payment_id, _operator_actor(identity), body.reason)
 
 
 @router.post("/agent/holds/{payment_id}/cancel", response_model=PaymentOut)
-async def cancel_hold(payment_id: str, body: AgentDecisionIn, uc: FromDishka[CancelHold]):
-    return await uc(payment_id, body.agent, body.reason)
+async def cancel_hold(
+    payment_id: str,
+    body: AgentDecisionIn,
+    identity: Annotated[dict[str, Any], Depends(require_operator)],
+    uc: FromDishka[CancelHold],
+):
+    return await uc(payment_id, _operator_actor(identity), body.reason)
 
 
 @router.get("/audit/export.csv", response_class=PlainTextResponse)

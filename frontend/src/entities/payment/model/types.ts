@@ -1,4 +1,4 @@
-export type PaymentStatus = 'SENT' | 'HELD' | 'RELEASED' | 'CANCELLED'
+export type PaymentStatus = 'SENT' | 'HELD' | 'RELEASED' | 'CANCELLED' | 'EXPIRED'
 
 export type Payment = {
   id: string
@@ -12,6 +12,10 @@ export type Payment = {
   hold_until: string | null
   step_up_attempts: number
   created_at: string
+  source?: 'transfer' | 'qr' | string
+  qr_id?: string | null
+  purpose?: string | null
+  amount_minor?: number | null
 }
 
 export type Lang = 'ru' | 'kk' | 'uz' | 'ky'

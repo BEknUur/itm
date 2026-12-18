@@ -21,13 +21,14 @@ function statusLabel(payment: Payment | null, t: ReturnType<typeof useI18n>['t']
   if (payment.status === 'HELD') return t('client.dashboard.needsAction')
   if (payment.status === 'RELEASED') return t('client.dashboard.confirmed')
   if (payment.status === 'CANCELLED') return t('client.dashboard.cancelled')
+  if (payment.status === 'EXPIRED') return t('client.dashboard.expired')
   return t('client.dashboard.sent')
 }
 
 function statusTone(payment: Payment | null) {
   if (!payment) return 'idle'
   if (payment.status === 'HELD') return 'warning'
-  if (payment.status === 'CANCELLED') return 'danger'
+  if (payment.status === 'CANCELLED' || payment.status === 'EXPIRED') return 'danger'
   return 'success'
 }
 
@@ -171,7 +172,15 @@ export function ClientDashboard({ payment, history, onClearHistory }: Props) {
             {history.map((item) => (
               <div key={item.id} className="client-history__item">
                 <span className={`client-history__status client-history__status--${item.status.toLowerCase()}`}>
-                  <Icon name={item.status === 'CANCELLED' ? 'alert-triangle' : 'check-circle'} />
+                  <Icon
+                    name={
+                      item.status === 'CANCELLED'
+                        ? 'alert-triangle'
+                        : item.status === 'EXPIRED'
+                          ? 'clock'
+                          : 'check-circle'
+                    }
+                  />
                 </span>
                 <div className="client-history__main">
                   <strong>{item.payee}</strong>

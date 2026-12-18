@@ -6,6 +6,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from firebase_admin import auth
+from pydantic import SecretStr
 from app.core.config import Settings
 from app.infrastructure.db.models import Base
 from app.main import create_app
@@ -26,13 +27,44 @@ async def _reset_db() -> None:
 @pytest.fixture
 def client():
     asyncio.run(_reset_db())
-    app = create_app(Settings(database_url=TEST_DB, firebase_project_id="test-project"))
+    app = create_app(
+        Settings(
+            database_url=TEST_DB,
+            firebase_project_id="test-project",
+            qr_secret=SecretStr("test-qr-secret"),
+        )
+    )
 
     def test_token_verifier(token: str, _: Settings):
-        if token != "test-token":
-            raise auth.InvalidIdTokenError("Invalid test token")
-        return {"uid": "test-user"}
+        if token == "operator-token":
+            return {"uid": "operator-user", "role": "operator"}
+        if token == "other-token":
+            return {"uid": "other-user", "role": "customer"}
+        if token == "test-token":
+            return {"uid": "test-user", "role": "customer"}
+        raise auth.InvalidIdTokenError("Invalid test token")
 
     app.state.firebase_token_verifier = test_token_verifier
     with TestClient(app, headers={"Authorization": "Bearer test-token"}) as c:
         yield c
+
+
+class _RoleClient:
+    def __init__(self, base: TestClient, token: str) -> None:
+        self._base = base
+        self._headers = {"Authorization": f"Bearer {token}"}
+
+    def request(self, method: str, url: str, **kwargs):
+        headers = {**self._headers, **kwargs.pop("headers", {})}
+        return self._base.request(method, url, headers=headers, **kwargs)
+
+    def get(self, url: str, **kwargs):
+        return self.request("GET", url, **kwargs)
+
+    def post(self, url: str, **kwargs):
+        return self.request("POST", url, **kwargs)
+
+
+@pytest.fixture
+def operator_client(client):
+    return _RoleClient(client, "operator-token")

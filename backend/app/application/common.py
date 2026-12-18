@@ -10,10 +10,20 @@ class HoldPolicy:
     risk_threshold: int
     hold_minutes: int
     max_step_up_attempts: int
+    qr_hold_seconds: int = 60
 
 
 async def get_payment_or_raise(payments: PaymentRepository, payment_id: str) -> Payment:
     payment = await payments.get(payment_id)
+    if payment is None:
+        raise NotFound(f"Payment {payment_id} not found")
+    return payment
+
+
+async def get_payment_for_update_or_raise(
+    payments: PaymentRepository, payment_id: str
+) -> Payment:
+    payment = await payments.get_for_update(payment_id)
     if payment is None:
         raise NotFound(f"Payment {payment_id} not found")
     return payment

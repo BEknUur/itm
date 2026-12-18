@@ -1,9 +1,11 @@
 from dataclasses import fields
+from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities import AuditEvent, Customer, Incident, Payment, PaymentStatus
+from app.domain.errors import InvalidPaymentState
 from app.infrastructure.db.models import (
     AuditEventModel,
     CustomerModel,
@@ -42,11 +44,60 @@ class SqlPaymentRepository:
         row = await self._s.get(PaymentModel, payment_id)
         return to_entity(Payment, row) if row else None
 
+    async def get_for_update(self, payment_id: str) -> Payment | None:
+        query = select(PaymentModel).where(PaymentModel.id == payment_id).with_for_update()
+        row = await self._s.scalar(query)
+        return to_entity(Payment, row) if row else None
+
+    async def claim_due_holds(self, now: datetime, limit: int = 100) -> list[Payment]:
+        query = (
+            select(PaymentModel)
+            .where(
+                PaymentModel.status == PaymentStatus.HELD.value,
+                PaymentModel.hold_until.is_not(None),
+                PaymentModel.hold_until <= now,
+            )
+            .order_by(PaymentModel.hold_until)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+        return [to_entity(Payment, r) for r in await self._s.scalars(query)]
+
+    async def claim_due_hold_by_id(self, payment_id: str, now: datetime) -> Payment | None:
+        query = (
+            select(PaymentModel)
+            .where(
+                PaymentModel.id == payment_id,
+                PaymentModel.status == PaymentStatus.HELD.value,
+                PaymentModel.hold_until.is_not(None),
+                PaymentModel.hold_until <= now,
+            )
+            .with_for_update(skip_locked=True)
+        )
+        row = await self._s.scalar(query)
+        return to_entity(Payment, row) if row else None
+
     async def add(self, payment: Payment) -> None:
         self._s.add(to_row(PaymentModel, payment))
 
     async def update(self, payment: Payment) -> None:
-        await self._s.merge(to_row(PaymentModel, payment))
+        expected_version = payment.version
+        next_version = expected_version + 1
+        stmt = (
+            sa_update(PaymentModel)
+            .where(PaymentModel.id == payment.id, PaymentModel.version == expected_version)
+            .values(
+                status=payment.status.value,
+                hold_until=payment.hold_until,
+                step_up_attempts=payment.step_up_attempts,
+                version=next_version,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        result = await self._s.execute(stmt)
+        if result.rowcount != 1:
+            raise InvalidPaymentState(f"Payment {payment.id} was modified concurrently")
+        payment.version = next_version
 
     async def list(self, status: PaymentStatus | None = None) -> list[Payment]:
         query = select(PaymentModel).order_by(PaymentModel.created_at.desc())

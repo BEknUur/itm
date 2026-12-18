@@ -17,11 +17,13 @@ from app.application.interfaces import (
     AuditLog,
     CustomerRepository,
     IncidentGateway,
+    PaymentEventBus,
     PaymentRepository,
     TransactionManager,
 )
 from app.application.use_cases.audit import ExportAuditCsv, GetAuditTrail, ListIncidents
 from app.application.use_cases.analytics import GetOperationsAnalytics
+from app.application.use_cases.expire import ExpireDuePayments
 from app.application.use_cases.fast_release import CancelHold, ListHolds, ListPayments, ReleaseHold
 from app.application.use_cases.payments import (
     ConfirmPayment,
@@ -29,8 +31,10 @@ from app.application.use_cases.payments import (
     GetPayment,
     ListCustomers,
 )
+from app.application.use_cases.qr import GenerateQr, VerifyQr
 from app.application.use_cases.step_up import ApproveStepUp, DenyStepUp
 from app.core.config import Settings
+from app.domain.qr import QrService
 from app.domain.risk_rules import (
     FailedOtp,
     FirstLargeP2P,
@@ -46,6 +50,7 @@ from app.infrastructure.db.repositories import (
     SqlPaymentRepository,
     SqlTransactionManager,
 )
+from app.infrastructure.realtime.event_bus import InMemoryPaymentEventBus
 
 
 class InfrastructureProvider(Provider):
@@ -74,6 +79,10 @@ class InfrastructureProvider(Provider):
     gateway = provide(OutboxIncidentGateway, scope=Scope.REQUEST, provides=IncidentGateway)
     tx = provide(SqlTransactionManager, scope=Scope.REQUEST, provides=TransactionManager)
 
+    @provide(scope=Scope.APP)
+    def event_bus(self) -> PaymentEventBus:
+        return InMemoryPaymentEventBus()
+
 
 class DomainProvider(Provider):
     @provide(scope=Scope.APP)
@@ -94,7 +103,12 @@ class DomainProvider(Provider):
             risk_threshold=s.risk_threshold,
             hold_minutes=s.hold_minutes,
             max_step_up_attempts=s.max_step_up_attempts,
+            qr_hold_seconds=s.qr_hold_seconds,
         )
+
+    @provide(scope=Scope.APP)
+    def qr_service(self, s: Settings) -> QrService:
+        return QrService(s.qr_secret.get_secret_value() if s.qr_secret else None)
 
 
 class UseCaseProvider(Provider):
@@ -116,6 +130,9 @@ class UseCaseProvider(Provider):
         ExportAuditCsv,
         ListIncidents,
         GetOperationsAnalytics,
+        GenerateQr,
+        VerifyQr,
+        ExpireDuePayments,
     )
 
 

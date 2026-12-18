@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, Integer, String
+from sqlalchemy import BigInteger, DateTime, Float, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -34,6 +34,12 @@ class PaymentModel(Base):
     hold_until: Mapped[datetime | None]
     step_up_attempts: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime]
+    source: Mapped[str] = mapped_column(String, default="transfer")
+    qr_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    purpose: Mapped[str | None] = mapped_column(String, nullable=True)
+    amount_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    created_by_uid: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
 class AuditEventModel(Base):
