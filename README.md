@@ -4,7 +4,9 @@
 
 **Публичное демо:** https://safestep-itm.vercel.app (для новой Firebase-защиты нужен redeploy; см. [`DEPLOYMENT.md`](DEPLOYMENT.md))
 
-**API / Swagger:** https://itm-production.up.railway.app/docs
+**iOS-клиент:** [`ios/README.md`](ios/README.md). Тот же API, только сценарий клиента. Очередь оператора и аналитика остаются в вебе.
+
+**API / Swagger:** https://itm-production-fed97f30.up.railway.app/docs
 
 Публичный backend и прокси `/api` проверены 17 ноября 2026: 16 API-сценариев напрямую,
 16 через Vercel и 15 браузерных сценариев прошли. Доказательства:
@@ -14,6 +16,23 @@ SafeStep — учебный антифрод-MVP: моделирует заде�
 на 30 минут и дополнительное подтверждение владельцем или решение оператора.
 Проверка устройства демонстрационная; криптографическое доказательство владения не реализовано.
 Цикл: **Confirm → Score → Hold → Step-up / Fast-release**.
+
+## iOS
+
+Нужен Mac с Xcode 16 или новее. Платный Apple Developer не нужен: проект собирается на симулятор без команды подписи.
+
+```bash
+open ios/SafeStep/SafeStep.xcodeproj
+```
+
+В Xcode выбери любой iPhone Simulator и нажми Run. Либо из терминала, подставив имя симулятора, который есть на этой машине (`xcrun simctl list devices available`):
+
+```bash
+xcodebuild -project ios/SafeStep/SafeStep.xcodeproj -scheme SafeStep \
+  -destination 'platform=iOS Simulator,name=iPhone 16' build
+```
+
+Вход в приложении — email и пароль Firebase проекта `itpm-7dd24`, те же, что на сайте. Google-входа нет. Приложение ходит в `https://itm-production-fed97f30.up.railway.app`: четыре учебных сценария и свой перевод, удержание, предупреждение (ru/kk/uz/ky) и step-up. Оценка риска остаётся на сервере.
 
 ## Запуск
 
