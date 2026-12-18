@@ -91,3 +91,13 @@ class Incident:
     reason: str
     id: str = field(default_factory=_id)
     created_at: datetime = field(default_factory=_now)
+
+
+@dataclass
+class QrVerification:
+    token_hash: str
+    payment_id: str
+    owner_uid_hash: str
+    expires_at: datetime
+    consumed_at: datetime | None = None
+    created_at: datetime = field(default_factory=_now)

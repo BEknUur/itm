@@ -11,9 +11,10 @@ import {
 } from '@/pages/mobile-banking'
 import type { Payment } from '@/entities/payment'
 import { AnalyticsPage } from '@/pages/analytics'
+import { QrVerificationPage } from '@/pages/qr-verification'
 import { useI18n } from '@/shared/i18n'
 import { AuthScreen, useAuth } from '@/shared/auth'
-import type { UserRole } from '@/shared/auth/role'
+import { resolveViewForRole, viewsForRole, type UserView, type ViewSelection } from '@/shared/auth/role'
 import {
   browserStorage,
   nextTheme,
@@ -23,32 +24,34 @@ import {
   themeToggleLabel,
   type Theme,
 } from '@/shared/lib/theme'
-import { Icon } from '@/shared/ui'
+import { Icon, type IconName } from '@/shared/ui'
 
-type View = 'client' | 'profile' | 'operator' | 'analytics' | 'demo'
 const icons = {
   client: 'transfer',
   profile: 'user',
   operator: 'headset',
   analytics: 'chart',
   demo: 'grid',
-} as const
+} satisfies Record<UserView, IconName>
+
+function readQrVerificationToken(): string | null {
+  const token = new URLSearchParams(window.location.hash.slice(1)).get('verify')
+  return token && /^[A-Za-z0-9_-]{32,128}$/.test(token) ? token : null
+}
 
 export function App() {
   const { t } = useI18n()
   const { user, role, loading, sessionError, signOut } = useAuth()
   const [signOutError, setSignOutError] = useState('')
-  const [viewSelection, setViewSelection] = useState<{
-    role: UserRole
-    view: View
-  } | null>(null)
+  const [viewSelection, setViewSelection] = useState<ViewSelection>(null)
   const [theme, setTheme] = useState<Theme>(() => readSavedTheme(browserStorage()))
   const [clientPayment, setClientPayment] = useState<Payment | null>(null)
   const [clientHistory, setClientHistory] = useState<Payment[]>(readClientHistory)
-  const view = viewSelection?.role === role
-    ? viewSelection.view
-    : role === 'operator' ? 'operator' : 'client'
-  const setView = (nextView: View) => setViewSelection({ role, view: nextView })
+  const [qrVerificationToken, setQrVerificationToken] = useState(readQrVerificationToken)
+  const view = resolveViewForRole(role, viewSelection)
+  const setView = (nextView: UserView) => {
+    if (viewsForRole(role).includes(nextView)) setViewSelection({ role, view: nextView })
+  }
   const handleClientPaymentChange = useCallback((payment: Payment | null) => {
     setClientPayment(payment)
     if (!payment) return
@@ -68,8 +71,19 @@ export function App() {
     saveTheme(browserStorage(), theme)
   }, [theme])
 
+  useEffect(() => {
+    const updateToken = () => setQrVerificationToken(readQrVerificationToken())
+    window.addEventListener('hashchange', updateToken)
+    return () => window.removeEventListener('hashchange', updateToken)
+  }, [])
+
   const toggleTheme = () => {
     setTheme(nextTheme)
+  }
+
+  const closeQrVerification = () => {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+    setQrVerificationToken(null)
   }
 
   if (loading) {
@@ -77,9 +91,7 @@ export function App() {
   }
   if (!user) return <AuthScreen />
 
-  const navViews = role === 'operator'
-    ? (['client', 'operator', 'analytics', 'demo', 'profile'] as const)
-    : (['client', 'profile'] as const)
+  const navViews = viewsForRole(role)
 
   return (
     <div className="site-shell" data-theme={theme}>
@@ -102,7 +114,7 @@ export function App() {
           href="#"
           onClick={(event) => {
             event.preventDefault()
-            setView('client')
+            setView(role === 'operator' ? 'operator' : 'client')
           }}
         >
           <span className="brand-icon">
@@ -151,6 +163,7 @@ export function App() {
       </header>
 
       {/* Segmented Navigation Bar */}
+      {!qrVerificationToken && (
       <nav className="site-nav" aria-label={t('nav.label')}>
         <div className="site-nav__container">
           {navViews.map((value) => (
@@ -170,10 +183,14 @@ export function App() {
           ))}
         </div>
       </nav>
+      )}
 
       {/* Main Workspace Area */}
       <main className="workspace">
-        {view === 'client' && (
+        {qrVerificationToken && (
+          <QrVerificationPage token={qrVerificationToken} onClose={closeQrVerification} />
+        )}
+        {!qrVerificationToken && view === 'client' && (
           <>
             {/* Striking Modern Hero Section */}
             <section className="hero">
@@ -307,9 +324,9 @@ export function App() {
           </>
         )}
 
-        {view === 'profile' && <ClientProfile />}
+        {!qrVerificationToken && view === 'profile' && <ClientProfile />}
 
-        {view === 'operator' && (
+        {!qrVerificationToken && view === 'operator' && (
           <div className="view-container">
             <div className="page-heading">
               <span className="eyebrow">SAFE STEP / THREAT MONITORING &amp; DISPATCH</span>
@@ -324,9 +341,9 @@ export function App() {
           </div>
         )}
 
-        {view === 'analytics' && <AnalyticsPage />}
+        {!qrVerificationToken && view === 'analytics' && <AnalyticsPage />}
 
-        {view === 'demo' && (
+        {!qrVerificationToken && view === 'demo' && (
           <div className="view-container">
             <div className="page-heading">
               <span className="eyebrow">SAFE STEP / DUAL PERSPECTIVE LAB</span>

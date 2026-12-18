@@ -1,5 +1,6 @@
 from datetime import date, datetime
 import re
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -69,6 +70,26 @@ class StepUpApproveIn(BaseModel):
         if not value:
             raise ValueError("A nonblank device ID is required")
         return value
+
+
+class QrVerificationCreateOut(_Out):
+    token: str
+    expires_at: datetime
+
+
+class QrVerificationLookupIn(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
+    language: Literal["ru", "kk"]
+
+
+class QrVerificationDecisionIn(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
+    decision: Literal["approve", "deny"]
+
+
+class QrVerificationOut(_Out):
+    payment: PaymentOut
+    warning: WarningOut
 
 
 class AgentDecisionIn(BaseModel):

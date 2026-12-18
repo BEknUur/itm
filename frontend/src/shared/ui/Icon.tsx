@@ -29,6 +29,7 @@ export type IconName =
   | 'filter'
   | 'smartphone'
   | 'calendar'
+  | 'scan'
 
 const paths: Record<IconName, string> = {
   shield: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z M8.5 12l2.5 2.5 4.5-5',
@@ -61,6 +62,7 @@ const paths: Record<IconName, string> = {
   filter: 'M22 3H2l8 9.46V19l4 2v-8.54L22 3z',
   smartphone: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M12 18h.01',
   calendar: 'M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z M16 2v4 M8 2v4 M3 10h18',
+  scan: 'M4 8V5a1 1 0 0 1 1-1h3 M16 4h3a1 1 0 0 1 1 1v3 M20 16v3a1 1 0 0 1-1 1h-3 M8 20H5a1 1 0 0 1-1-1v-3 M7 12h10',
 }
 
 export function Icon({ name, className = '' }: { name: IconName; className?: string }) {

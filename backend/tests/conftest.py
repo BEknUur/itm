@@ -30,8 +30,10 @@ def client():
 
     def test_token_verifier(token: str, _: Settings):
         if token != "test-token":
+            if token == "other-token":
+                return {"uid": "other-user", "role": "operator"}
             raise auth.InvalidIdTokenError("Invalid test token")
-        return {"uid": "test-user"}
+        return {"uid": "test-user", "role": "operator"}
 
     app.state.firebase_token_verifier = test_token_verifier
     with TestClient(app, headers={"Authorization": "Bearer test-token"}) as c:

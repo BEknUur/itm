@@ -18,6 +18,7 @@ from app.application.interfaces import (
     CustomerRepository,
     IncidentGateway,
     PaymentRepository,
+    QrVerificationRepository,
     TransactionManager,
 )
 from app.application.use_cases.audit import ExportAuditCsv, GetAuditTrail, ListIncidents
@@ -28,6 +29,11 @@ from app.application.use_cases.payments import (
     GetHoldWarning,
     GetPayment,
     ListCustomers,
+)
+from app.application.use_cases.qr_verification import (
+    CreateQrVerification,
+    DecideQrVerification,
+    ReadQrVerification,
 )
 from app.application.use_cases.step_up import ApproveStepUp, DenyStepUp
 from app.core.config import Settings
@@ -44,6 +50,7 @@ from app.infrastructure.db.repositories import (
     SqlAuditLog,
     SqlCustomerRepository,
     SqlPaymentRepository,
+    SqlQrVerificationRepository,
     SqlTransactionManager,
 )
 
@@ -70,6 +77,9 @@ class InfrastructureProvider(Provider):
 
     customers = provide(SqlCustomerRepository, scope=Scope.REQUEST, provides=CustomerRepository)
     payments = provide(SqlPaymentRepository, scope=Scope.REQUEST, provides=PaymentRepository)
+    qr_verifications = provide(
+        SqlQrVerificationRepository, scope=Scope.REQUEST, provides=QrVerificationRepository
+    )
     audit = provide(SqlAuditLog, scope=Scope.REQUEST, provides=AuditLog)
     gateway = provide(OutboxIncidentGateway, scope=Scope.REQUEST, provides=IncidentGateway)
     tx = provide(SqlTransactionManager, scope=Scope.REQUEST, provides=TransactionManager)
@@ -108,6 +118,9 @@ class UseCaseProvider(Provider):
         ListCustomers,
         ApproveStepUp,
         DenyStepUp,
+        CreateQrVerification,
+        ReadQrVerification,
+        DecideQrVerification,
         ListHolds,
         ListPayments,
         ReleaseHold,

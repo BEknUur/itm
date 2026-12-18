@@ -13,6 +13,7 @@ import {
 import { firebaseAuth, firebaseConfigurationError, googleProvider } from './firebase'
 import { AuthContext, type AuthContextValue } from './context'
 import { roleFromClaims, type UserRole } from './role'
+import { trackAnalyticsEvent } from '@/shared/analytics'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -84,16 +85,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!firebaseAuth) throw new Error('Firebase Auth is not configured')
         setSessionError('')
         await signInWithEmailAndPassword(firebaseAuth, email, password)
+        void trackAnalyticsEvent('login', { method: 'password' })
       },
       signUp: async (email, password) => {
         if (!firebaseAuth) throw new Error('Firebase Auth is not configured')
         setSessionError('')
         await createUserWithEmailAndPassword(firebaseAuth, email, password)
+        void trackAnalyticsEvent('sign_up', { method: 'password' })
       },
       signInWithGoogle: async () => {
         if (!firebaseAuth || !googleProvider) throw new Error('Firebase Auth is not configured')
         setSessionError('')
         await signInWithPopup(firebaseAuth, googleProvider)
+        void trackAnalyticsEvent('login', { method: 'google' })
       },
       signOut: async () => {
         if (!firebaseAuth) throw new Error('Firebase Auth is not configured')

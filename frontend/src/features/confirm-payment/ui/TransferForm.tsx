@@ -3,6 +3,8 @@ import type { Customer } from '@/entities/customer'
 import type { Payment } from '@/entities/payment'
 import { errorText, useI18n } from '@/shared/i18n'
 import { Icon, type IconName } from '@/shared/ui'
+import { trackAnalyticsEvent } from '@/shared/analytics'
+import { MerchantQrTools, type MerchantInvoice } from '@/features/merchant-qr'
 import { confirmPayment, type ConfirmPaymentInput } from '../api/confirmPayment'
 import { SCENARIOS, UNKNOWN_DEVICE } from '../model/scenarios'
 
@@ -18,7 +20,7 @@ const SCENARIO_ICONS: Record<string, IconName> = {
 const AMOUNT_PRESETS = [10_000, 50_000, 200_000, 1_500_000]
 
 export function TransferForm({ customers, onConfirmed, demo = false }: Props) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const [form, setForm] = useState<ConfirmPaymentInput>(() =>
     demo
       ? SCENARIOS[0].input
@@ -32,6 +34,7 @@ export function TransferForm({ customers, onConfirmed, demo = false }: Props) {
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [scannedProduct, setScannedProduct] = useState<MerchantInvoice | null>(null)
 
   const customer = customers.find((c) => c.id === form.customer_id)
   const devices = [...(customer?.trusted_devices ?? []), UNKNOWN_DEVICE]
@@ -43,7 +46,12 @@ export function TransferForm({ customers, onConfirmed, demo = false }: Props) {
     setBusy(true)
     setError(null)
     try {
-      onConfirmed(await confirmPayment(form))
+      const payment = await confirmPayment(form)
+      void trackAnalyticsEvent(
+        payment.status === 'HELD' ? 'payment_held' : 'payment_submitted',
+        { source: scannedProduct ? 'merchant_qr' : 'manual' },
+      )
+      onConfirmed(payment)
     } catch (err) {
       setError(errorText(err, t))
     } finally {
@@ -52,6 +60,15 @@ export function TransferForm({ customers, onConfirmed, demo = false }: Props) {
   }
 
   const isTrustedDevice = form.device_id && form.device_id !== UNKNOWN_DEVICE
+
+  function applyInvoice(invoice: MerchantInvoice) {
+    setForm((current) => ({
+      ...current,
+      payee: `${invoice.payee} · ${invoice.product_name[locale]}`,
+      amount: invoice.amount,
+    }))
+    setScannedProduct(invoice)
+  }
 
   return (
     <form className="transfer-form stack" onSubmit={submit}>
@@ -91,6 +108,14 @@ export function TransferForm({ customers, onConfirmed, demo = false }: Props) {
       )}
 
       <div className="form-card">
+        {!demo && <MerchantQrTools onInvoice={applyInvoice} />}
+        {scannedProduct && (
+          <div className="qr-selected-product" role="status">
+            <span>{t('qr.selectedProduct')}</span>
+            <strong>{scannedProduct.product_name[locale]}</strong>
+            <strong>{new Intl.NumberFormat(locale).format(scannedProduct.amount)} ₸</strong>
+          </div>
+        )}
         <label className="form-field">
           <span className="form-field__label">
             <Icon name="user" />
@@ -158,7 +183,10 @@ export function TransferForm({ customers, onConfirmed, demo = false }: Props) {
               value={form.payee}
               placeholder="e.g. KZ12 Mother, UZ88 Dealer..."
               className="custom-input"
-              onChange={(e) => set('payee', e.target.value)}
+              onChange={(e) => {
+                set('payee', e.target.value)
+                setScannedProduct(null)
+              }}
               required
               maxLength={200}
             />
@@ -198,7 +226,10 @@ export function TransferForm({ customers, onConfirmed, demo = false }: Props) {
                 min={1}
                 value={form.amount}
                 className="amount-input"
-                onChange={(e) => set('amount', Number(e.target.value))}
+                onChange={(e) => {
+                  set('amount', Number(e.target.value))
+                  setScannedProduct(null)
+                }}
                 required
               />
             </div>
@@ -210,7 +241,10 @@ export function TransferForm({ customers, onConfirmed, demo = false }: Props) {
                 type="button"
                 key={preset}
                 className={`amount-preset-btn ${form.amount === preset ? 'amount-preset-btn--active' : ''}`}
-                onClick={() => set('amount', preset)}
+                onClick={() => {
+                  set('amount', preset)
+                  setScannedProduct(null)
+                }}
               >
                 {new Intl.NumberFormat('ru-RU').format(preset)} ₸
               </button>

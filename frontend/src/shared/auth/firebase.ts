@@ -1,11 +1,14 @@
 import { getApp, getApps, initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 
+export const firebaseMeasurementId = 'G-GW4WZQV63P'
+
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: firebaseMeasurementId,
 }
 
 const missingConfig = Object.entries(config)
@@ -15,7 +18,7 @@ const missingConfig = Object.entries(config)
 export const firebaseConfigurationError =
   missingConfig.length > 0 ? missingConfig.join(', ') : null
 
-const firebaseApp =
+export const firebaseApp =
   firebaseConfigurationError === null
     ? getApps().length > 0
       ? getApp()
