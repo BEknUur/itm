@@ -15,3 +15,6 @@ __pycache__/
 !.env.example
 .vercel/
 .railway/
+ios/**/DerivedData/
+ios/**/xcuserdata/
+*.xcuserstate
