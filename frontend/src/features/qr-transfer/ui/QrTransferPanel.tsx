@@ -74,7 +74,11 @@ export function QrTransferPanel({ customers, demo = false, onConfirmed }: Props)
       } catch (err) {
         setQrText(null)
         setVerified(null)
-        if (err instanceof ApiError && (err.status === 400 || err.status === 410)) {
+        if (err instanceof ApiError && err.status === 404) {
+          setError(t('qr.routeNotFound'))
+        } else if (err instanceof ApiError && err.status === 503) {
+          setError(t('qr.serviceUnavailable'))
+        } else if (err instanceof ApiError && (err.status === 400 || err.status === 410)) {
           setError(t('qr.invalidError'))
         } else {
           setError(errorText(err, t))
@@ -156,10 +160,10 @@ export function QrTransferPanel({ customers, demo = false, onConfirmed }: Props)
     setBusy(true)
     setError(null)
     try {
-      const trimmedAmount = demoAmount.trim()
+      const normalizedAmount = demoAmount.trim().replace(/\s+/g, '').replace(',', '.')
       const generated = await generateQr({
         payee: demoPayee.trim() || 'KZ12 Mother',
-        ...(trimmedAmount ? { amount: trimmedAmount } : {}),
+        ...(normalizedAmount ? { amount: normalizedAmount } : {}),
         purpose: demoPurpose.trim(),
       })
       const dataUrl = await QRCode.toDataURL(generated.qr_text, {
@@ -169,7 +173,13 @@ export function QrTransferPanel({ customers, demo = false, onConfirmed }: Props)
       setDemoQr(generated)
       setDemoQrDataUrl(dataUrl)
     } catch (err) {
-      setError(errorText(err, t))
+      if (err instanceof ApiError && err.status === 404) {
+        setError(t('qr.routeNotFound'))
+      } else if (err instanceof ApiError && err.status === 503) {
+        setError(t('qr.serviceUnavailable'))
+      } else {
+        setError(errorText(err, t))
+      }
     } finally {
       setBusy(false)
     }

@@ -128,6 +128,13 @@ after the claim changes. The health endpoint remains public.
    is named differently, use that name instead of `Postgres`. This is a reference,
    not a password to copy into source code or chat. Normal `postgres://` and
    `postgresql://` URLs are converted to asyncpg automatically.
+
+   Also set the QR signing secret and hold duration in Railway **Variables** before deploying:
+
+   ```text
+   SAFESTEP_QR_SECRET=<random-secret-string>
+   SAFESTEP_QR_HOLD_SECONDS=60
+   ```
 5. Set **Healthcheck Path** to `/api/health` (timeout 120 seconds is sufficient
    for the demo). Use the Docker image's default start command; it listens on
    Railway's `PORT`, falling back to 8000 locally. Do not override it with a

@@ -125,6 +125,8 @@ export const workspaceRu = {
   'queue.col.source': 'Источник',
   'queue.source.qr': 'QR',
   'queue.source.transfer': 'P2P',
+  'qr.routeNotFound': 'Сервис QR-платежей не найден на сервере (404). Обновите и перезапустите backend с маршрутами /api/qr/*.',
+  'qr.serviceUnavailable': 'Сервис QR временно недоступен (503). Проверьте настройку SAFESTEP_QR_SECRET на backend.',
 } as const
 
 export const workspaceKk: Record<keyof typeof workspaceRu, string> = {
@@ -254,6 +256,8 @@ export const workspaceKk: Record<keyof typeof workspaceRu, string> = {
   'queue.col.source': 'Дереккөз',
   'queue.source.qr': 'QR',
   'queue.source.transfer': 'P2P',
+  'qr.routeNotFound': 'Серверде QR-төлем сервисі табылмады (404). /api/qr/* бағыттары бар backend нұсқасын жаңартып іске қосыңыз.',
+  'qr.serviceUnavailable': 'QR сервисі уақытша қолжетімсіз (503). Backend жүйесіндегі SAFESTEP_QR_SECRET баптауын тексеріңіз.',
 }
 
 export const workspaceUz: Record<keyof typeof workspaceRu, string> = {
@@ -383,6 +387,8 @@ export const workspaceUz: Record<keyof typeof workspaceRu, string> = {
   'queue.col.source': 'Manba',
   'queue.source.qr': 'QR',
   'queue.source.transfer': 'P2P',
+  'qr.routeNotFound': 'Serverda QR to‘lov xizmati topilmadi (404). /api/qr/* marshrutlari bilan backendni yangilang va qayta ishga tushiring.',
+  'qr.serviceUnavailable': 'QR xizmati vaqtincha mavjud emas (503). Backendda SAFESTEP_QR_SECRET sozlamasini tekshiring.',
 }
 
 export const workspaceKy: Record<keyof typeof workspaceRu, string> = {
@@ -512,4 +518,6 @@ export const workspaceKy: Record<keyof typeof workspaceRu, string> = {
   'queue.col.source': 'Булак',
   'queue.source.qr': 'QR',
   'queue.source.transfer': 'P2P',
+  'qr.routeNotFound': 'Серверден QR-төлөм кызматы табылган жок (404). /api/qr/* маршруттары бар backendди жаңыртып иштетиңиз.',
+  'qr.serviceUnavailable': 'QR кызматы убактылуу жеткиликсиз (503). Backendдеги SAFESTEP_QR_SECRET жөндөөсүн текшериңиз.',
 }

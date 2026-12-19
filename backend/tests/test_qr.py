@@ -200,3 +200,37 @@ def test_qr_missing_secret_returns_503():
     with pytest.raises(QrSecretNotConfigured):
         svc.generate(payee="Shop", amount=Decimal("100"))
 
+
+def test_qr_generate_matches_demo_generator_form_payload():
+    from contextlib import asynccontextmanager
+    from fastapi.testclient import TestClient
+    from pydantic import SecretStr
+    from app.core.config import Settings
+    from app.main import create_app
+
+    @asynccontextmanager
+    async def no_lifespan(_app):
+        yield
+
+    app = create_app(Settings(firebase_project_id="test-project", qr_secret=SecretStr("test-qr-secret")))
+    app.router.lifespan_context = no_lifespan
+    app.state.firebase_token_verifier = lambda token, _: {"uid": "test-user", "role": "customer"}
+
+    with TestClient(app, headers={"Authorization": "Bearer test-token"}) as qr_client:
+        fixed = qr_client.post(
+            "/api/qr/generate",
+            json={"payee": "KZ12 Mother", "amount": "15000", "purpose": "Оплата по QR"},
+        )
+        assert fixed.status_code == 200, fixed.text
+        assert fixed.json()["amount"] == "15000.00"
+        assert fixed.json()["purpose"] == "Оплата по QR"
+
+        open_empty_purpose = qr_client.post(
+            "/api/qr/generate",
+            json={"payee": "KZ12 Mother", "purpose": ""},
+        )
+        assert open_empty_purpose.status_code == 200, open_empty_purpose.text
+        assert open_empty_purpose.json()["amount"] is None
+        assert open_empty_purpose.json()["purpose"] == ""
+
+
