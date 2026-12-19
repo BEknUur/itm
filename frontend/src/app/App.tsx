@@ -103,7 +103,6 @@ export function App() {
             LIVE SIMULATION ENGINE
           </span>
           <span className="demo-banner__text">{t('demo.notice')}</span>
-          <span className="demo-banner__tech">LATENCY 4ms · SECURE ENCLAVE ACTIVE</span>
         </div>
       </div>
 
@@ -210,10 +209,6 @@ export function App() {
                     <Icon name="shield" />
                     {t('client.protected')}
                   </span>
-                  <span className="hero-tag hero-tag--subtle">
-                    <Icon name="activity" />
-                    Real-time Behavioral Risk Engine
-                  </span>
                 </div>
               </div>
 
@@ -236,12 +231,6 @@ export function App() {
                   <span className="art-chip__dot art-chip__dot--amber" />
                   <Icon name="lock" />
                   <span>{t('app.loop.confirm')} → {t('app.loop.hold')}</span>
-                </div>
-
-                <div className="art-chip art-chip--three">
-                  <span className="art-chip__dot art-chip__dot--cyan" />
-                  <Icon name="activity" />
-                  <span>0.4s AI Latency</span>
                 </div>
               </div>
             </section>
