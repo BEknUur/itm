@@ -5,6 +5,7 @@ enum PaymentStatus: String, Codable {
     case held = "HELD"
     case released = "RELEASED"
     case cancelled = "CANCELLED"
+    case expired = "EXPIRED"
 }
 
 struct Customer: Codable, Identifiable, Hashable {

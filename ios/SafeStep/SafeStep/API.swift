@@ -59,8 +59,16 @@ enum SafeStepAPI {
         KeychainStore.delete(account: sessionAccount)
     }
 
+    static func signUp(email: String, password: String) async throws -> Session {
+        try await passwordRequest(path: "accounts:signUp", email: email, password: password)
+    }
+
     static func signIn(email: String, password: String) async throws -> Session {
-        let url = URL(string: "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=\(Config.firebaseAPIKey)")!
+        try await passwordRequest(path: "accounts:signInWithPassword", email: email, password: password)
+    }
+
+    private static func passwordRequest(path: String, email: String, password: String) async throws -> Session {
+        let url = URL(string: "https://identitytoolkit.googleapis.com/v1/\(path)?key=\(Config.firebaseAPIKey)")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -125,7 +133,7 @@ enum SafeStepAPI {
         return (fresh, payment)
     }
 
-    private static func valid(_ session: Session) async throws -> Session {
+    static func valid(_ session: Session) async throws -> Session {
         guard session.isExpiring else { return session }
         var request = URLRequest(url: URL(string: "https://securetoken.googleapis.com/v1/token?key=\(Config.firebaseAPIKey)")!)
         request.httpMethod = "POST"
@@ -162,7 +170,7 @@ enum SafeStepAPI {
         try await perform(session, path: path, method: method, data: nil)
     }
 
-    private static func perform<Response: Decodable>(
+    static func perform<Response: Decodable>(
         _ session: Session,
         path: String,
         method: String,
