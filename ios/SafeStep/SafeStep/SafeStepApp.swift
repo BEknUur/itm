@@ -14,6 +14,10 @@ struct SafeStepApp: App {
                 .environment(\.palette, Palette.of(theme))
                 .preferredColorScheme(theme == .dark ? .dark : .light)
                 .tint(Palette.of(theme).brand)
+                .onOpenURL { url in
+                    _ = GoogleAuth.handle(url)
+                }
+                .task { GoogleAuth.configure() }
         }
     }
 }
@@ -158,9 +162,10 @@ struct SignInView: View {
                             .buttonStyle(BrandButton())
                             .disabled(model.busy || email.isEmpty || password.count < 6)
                             .accessibilityIdentifier("signIn")
-                            Button(model.text("google")) { model.error = model.text("googleMissing") }
+                            Button(model.text("google")) { Task { await model.signInWithGoogle() } }
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(palette.cyan)
+                                .disabled(model.busy)
                                 .accessibilityIdentifier("google")
                             Button(creating ? model.text("signIn") : model.text("signUp")) { creating.toggle() }
                                 .font(.footnote)

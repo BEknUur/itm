@@ -67,6 +67,24 @@ enum SafeStepAPI {
         try await passwordRequest(path: "accounts:signInWithPassword", email: email, password: password)
     }
 
+    static func signInWithGoogle(idToken: String) async throws -> Session {
+        let url = URL(string: "https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=\(Config.firebaseAPIKey)")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try encoder.encode(GoogleSignInBody(idToken: idToken))
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try throwIfNeeded(data: data, response: response, firebase: true)
+        let payload = try JSONDecoder().decode(FirebaseGoogleSignIn.self, from: data)
+        let seconds = TimeInterval(payload.expiresIn) ?? 3600
+        return Session(
+            idToken: payload.idToken,
+            refreshToken: payload.refreshToken,
+            email: payload.email ?? "",
+            expiresAt: Date().addingTimeInterval(seconds)
+        )
+    }
+
     private static func passwordRequest(path: String, email: String, password: String) async throws -> Session {
         let url = URL(string: "https://identitytoolkit.googleapis.com/v1/\(path)?key=\(Config.firebaseAPIKey)")!
         var request = URLRequest(url: url)
@@ -245,6 +263,24 @@ private struct FirebaseSignIn: Decodable {
     let refreshToken: String
     let expiresIn: String
     let email: String
+}
+
+private struct GoogleSignInBody: Encodable {
+    let postBody: String
+    let requestUri = "http://localhost"
+    let returnIdpCredential = true
+    let returnSecureToken = true
+
+    init(idToken: String) {
+        postBody = "id_token=\(idToken)&providerId=google.com"
+    }
+}
+
+private struct FirebaseGoogleSignIn: Decodable {
+    let idToken: String
+    let refreshToken: String
+    let expiresIn: String
+    let email: String?
 }
 
 private struct FirebaseRefresh: Decodable {

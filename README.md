@@ -32,7 +32,7 @@ xcodebuild -project ios/SafeStep/SafeStep.xcodeproj -scheme SafeStep \
   -destination 'platform=iOS Simulator,name=iPhone 16' build
 ```
 
-Вход в приложении — email и пароль Firebase проекта `itpm-7dd24`, те же, что на сайте. Google-входа нет. Приложение ходит в `https://itm-production-fed97f30.up.railway.app`: четыре учебных сценария и свой перевод, удержание, предупреждение (ru/kk/uz/ky) и step-up. Оценка риска остаётся на сервере.
+Вход в приложении — email и пароль Firebase проекта `itpm-7dd24`, те же, что на сайте, плюс Google. Для Google положи `GoogleService-Info.plist` в `ios/SafeStep/SafeStep/`; файл в Git не хранится. Приложение ходит в `https://itm-production-fed97f30.up.railway.app`: четыре учебных сценария и свой перевод, удержание, предупреждение (ru/kk/uz/ky) и step-up. Оценка риска остаётся на сервере.
 
 ## Запуск
 

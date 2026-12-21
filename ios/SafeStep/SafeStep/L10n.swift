@@ -48,7 +48,7 @@ enum L10n {
         "analytics": "Аналитика",
         "export": "Выгрузить CSV",
         "operatorOnly": "Этот раздел доступен только оператору.",
-        "googleMissing": "Google-вход на iOS требует отдельный OAuth-клиент в Firebase. Email и пароль уже работают.",
+        "googleMissing": "Не удалось войти через Google.",
         "heldNotice": "Удержание изменилось",
     ]
 
@@ -91,7 +91,7 @@ enum L10n {
         "analytics": "Аналитика",
         "export": "CSV жүктеу",
         "operatorOnly": "Бұл бөлім тек операторға ашық.",
-        "googleMissing": "iOS үшін Google кіруі Firebase-те бөлек OAuth клиентін қажет етеді.",
+        "googleMissing": "Google арқылы кіру мүмкін болмады.",
         "heldNotice": "Ұстау өзгерді",
     ]
 
@@ -134,7 +134,7 @@ enum L10n {
         "analytics": "Analitika",
         "export": "CSV yuklash",
         "operatorOnly": "Bu bo‘lim faqat operator uchun.",
-        "googleMissing": "iOS uchun Google kirishi Firebase’da alohida OAuth mijozini talab qiladi.",
+        "googleMissing": "Google orqali kirib bo‘lmadi.",
         "heldNotice": "Ushlab turish o‘zgardi",
     ]
 
@@ -177,7 +177,7 @@ enum L10n {
         "analytics": "Аналитика",
         "export": "CSV жүктөө",
         "operatorOnly": "Бул бөлүм операторго гана ачык.",
-        "googleMissing": "iOS үчүн Google кирүүсү Firebase’те өзүнчө OAuth кардарын талап кылат.",
+        "googleMissing": "Google менен кирүү мүмкүн болгон жок.",
         "heldNotice": "Кармоо өзгөрдү",
     ]
 }

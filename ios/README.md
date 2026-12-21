@@ -26,7 +26,9 @@ xcodebuild -project ios/SafeStep/SafeStep.xcodeproj -scheme SafeStep \
 
 ## Вход и API
 
-Email и пароль Firebase проекта `itpm-7dd24`, те же, что на сайте. Входа через Google нет.
+Email и пароль Firebase проекта `itpm-7dd24`, те же, что на сайте. Google-вход тоже работает.
+
+Положи `GoogleService-Info.plist` в `ios/SafeStep/SafeStep/GoogleService-Info.plist`. Файл в Git не хранится. Bundle ID приложения — `kz.kbtu.safestep.ios`. URL scheme берётся из `REVERSED_CLIENT_ID`.
 
 Запросы идут на `https://itm-production-fed97f30.up.railway.app`. Старый адрес `itm-production.up.railway.app` не используется.
 

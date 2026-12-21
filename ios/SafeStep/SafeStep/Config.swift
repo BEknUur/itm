@@ -9,6 +9,7 @@ enum Config {
     /// does not need a separate iOS client registered in Firebase.
     static let firebaseAPIKey = "AIzaSyBGgL7A575U2xG7WvvyYXCxuwdP9GnkgY0"
     static let firebaseProjectID = "itpm-7dd24"
+    static let googleClientID = "292574573597-001rmtdnl2aesfd6djs5a6f8m52e4af7.apps.googleusercontent.com"
 
     static let unknownDeviceID = "unknown-android"
 }

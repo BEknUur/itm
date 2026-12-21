@@ -42,6 +42,23 @@ final class AppModel {
         await authenticate { try await SafeStepAPI.signUp(email: email, password: password) }
     }
 
+    func signInWithGoogle() async {
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            let idToken = try await GoogleAuth.signIn()
+            let session = try await SafeStepAPI.signInWithGoogle(idToken: idToken)
+            SafeStepAPI.saveSession(session)
+            self.session = session
+            try await reloadCustomers(session)
+            loadHistory()
+        } catch {
+            if GoogleAuth.isCancel(error) { return }
+            self.error = error.localizedDescription
+        }
+    }
+
     func restore() async {
         guard let session else { return }
         await run {
@@ -61,6 +78,7 @@ final class AppModel {
 
     func signOut() {
         pollTask?.cancel()
+        GoogleAuth.signOut()
         SafeStepAPI.clearSession()
         session = nil
         customers = []
