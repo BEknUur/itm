@@ -4,7 +4,7 @@
 
 **Публичное демо:** https://safestep-itm.vercel.app (для новой Firebase-защиты нужен redeploy; см. [`DEPLOYMENT.md`](DEPLOYMENT.md))
 
-**iOS-клиент:** [`ios/README.md`](ios/README.md). Тот же API, только сценарий клиента. Очередь оператора и аналитика остаются в вебе.
+**iOS-клиент:** [`ios/README.md`](ios/README.md). Тот же API: перевод, удержание, step-up, история и операторская очередь.
 
 **API / Swagger:** https://itm-production-fed97f30.up.railway.app/docs
 
@@ -19,7 +19,7 @@ SafeStep — учебный антифрод-MVP: моделирует заде�
 
 ## iOS
 
-Нужен Mac с Xcode 16 или новее. Платный Apple Developer не нужен: проект собирается на симулятор без команды подписи.
+Нужен Mac с Xcode 16 или новее. Платный Apple Developer не нужен: симулятор подписывается локально.
 
 ```bash
 open ios/SafeStep/SafeStep.xcodeproj
@@ -32,7 +32,9 @@ xcodebuild -project ios/SafeStep/SafeStep.xcodeproj -scheme SafeStep \
   -destination 'platform=iOS Simulator,name=iPhone 16' build
 ```
 
-Вход в приложении — email и пароль Firebase проекта `itpm-7dd24`, те же, что на сайте, плюс Google. Для Google положи `GoogleService-Info.plist` в `ios/SafeStep/SafeStep/`; файл в Git не хранится. Приложение ходит в `https://itm-production-fed97f30.up.railway.app`: четыре учебных сценария и свой перевод, удержание, предупреждение (ru/kk/uz/ky) и step-up. Оценка риска остаётся на сервере.
+Вход — email/пароль Firebase проекта `itpm-7dd24` или Google. Для Google положи `GoogleService-Info.plist` в `ios/SafeStep/SafeStep/`; файл в Git не хранится. Bundle ID: `kz.kbtu.safestep.ios`.
+
+Приложение ходит в `https://itm-production-fed97f30.up.railway.app`. Есть перевод, удержание, предупреждение на ru/kk/uz/ky, step-up с Face ID, история, тёмная и светлая тема. Оператор видит очередь, аналитику и CSV. Оценка риска остаётся на сервере. Подробности: [`ios/README.md`](ios/README.md).
 
 ## Запуск
 
